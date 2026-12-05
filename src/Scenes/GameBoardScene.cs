@@ -195,6 +195,9 @@ internal sealed class GameBoardScene : IScene
         CardSet library = _data.LoadSets();
         _match = new Match(rules, _data.LoadDeck(_setup.Player, rules, library), _data.LoadDeck(opponent, rules, library),
             _random, stepPlayerPhases: true);
+        // Each side starts with the circles of its portrait's colours lit.
+        foreach (Side side in new[] { Side.Player, Side.Opponent })
+            _match[side].LitShardColors.UnionWith(_sides[side].Character.Colors ?? []);
         _effects.Clear();
         _sleep.Fades.Clear();
         ForgetLayout();
@@ -1908,9 +1911,11 @@ internal sealed class GameBoardScene : IScene
             Vector2 middle = centre + radius * new Vector2(MathF.Cos(angle), MathF.Sin(angle));
             var area = new Rectangle((int)MathF.Round(middle.X - circles.Diameter / 2f),
                 (int)MathF.Round(middle.Y - circles.Diameter / 2f), circles.Diameter, circles.Diameter);
-            _rounded.Fill(_sprites, area, circles.Diameter / 2, fill);
+            // A circle that is not lit is dimmed; lighting one is a matter of adding its colour to LitShardColors.
+            float brightness = _match[Side.Player].LitShardColors.Contains(name) ? 1 : 1 - circles.DimFraction;
+            _rounded.Fill(_sprites, area, circles.Diameter / 2, fill * brightness);
             if (circles.BorderWidth > 0)
-                _rounded.Outline(_sprites, area, circles.Diameter / 2, circles.BorderWidth, circles.BorderColor);
+                _rounded.Outline(_sprites, area, circles.Diameter / 2, circles.BorderWidth, circles.BorderColor * brightness);
         }
     }
 

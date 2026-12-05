@@ -55,6 +55,11 @@ internal sealed class PlayerState
     /// <summary>Shards left to cast with. They can be spent the turn they are added.</summary>
     public int Shards { get; internal set; }
 
+    /// <summary>
+    /// The colours whose circle by this side's portrait is lit. The board lights the colours of the side's portrait at the start of a match; nothing else lights one yet.
+    /// </summary>
+    public HashSet<string> LitShardColors { get; } = [];
+
     /// <summary>How many cards this side has put into its Shardwell in this turn's Shard phase.</summary>
     public int ShardCardsPutThisTurn { get; internal set; }
 

@@ -43,3 +43,11 @@ The owner clarified that the circles sit flush against the *inner* circle, the p
 ## Update: 20px again
 
 The owner asked for the circles to be 20px. `shardColorCircles.diameter` is 20; flush placement, 10px spacing and centring are unchanged. Not built or seen on screen.
+
+## Update: circles start dimmed
+
+Every circle starts 75% dimmed: `shardColorCircles.dimFraction` (0.75) draws it, fill and outline, at a quarter of its brightness. Whether a circle is lit is `PlayerState.LitShardColors` (empty at the start); the board draws a colour at full brightness once it is in that set. Nothing adds to it yet, because how a circle lights up has not been decided. Not built or seen on screen.
+
+## Update: the portrait's colours start lit
+
+At the start of a match the board puts the colours in each side's character file (`colors`) into its `LitShardColors`, so Lady Light starts with White lit and a character with two colours starts with two circles lit. The rest stay dimmed. Not built or seen on screen.

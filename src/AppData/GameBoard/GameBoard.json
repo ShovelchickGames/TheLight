@@ -113,7 +113,7 @@
     },
     "shardBadge": { "padding": 14, "verticalPadding": 8, "cornerRadius": 4, "textSize": 24 },
     "shardColorCircles": {
-      "diameter": 20, "gap": 0, "spacing": 10, "borderWidth": 1, "borderColor": "#FFFFFF",
+      "diameter": 20, "gap": 0, "spacing": 10, "dimFraction": 0.75, "borderWidth": 1, "borderColor": "#FFFFFF",
       "colors": [ "Purple", "Red", "White", "Blue", "Green", "Colorless" ]
     },
     "pileBadges": { "combined": true, "verticalPadding": 8, "cornerRadius": 4, "textSize": 18, "sizeFraction": 0.5625, "middleDegrees": 90, "gap": 9, "boxGap": 5, "reservedDigits": 2 },
