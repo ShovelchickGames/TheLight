@@ -86,6 +86,7 @@ internal sealed partial class GameBoardScene
         DrawHovered();
         DrawZoomed();
         DrawTip();
+        DrawSpeech();
         _sprites.End();
     }
 

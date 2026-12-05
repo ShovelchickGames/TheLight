@@ -296,6 +296,8 @@ internal sealed record SideSettings(string Character, string Portrait, string? D
 /// <param name="Deck">Its deck, unless Match.json names a deck file for it. An Everwoven not in a match keeps one too.</param>
 /// <param name="Cards">The cards this mob owns. They join the library with the cards of the sets.</param>
 /// <param name="Colors">The colours of the character or mob itself, each naming a frame in Card/Frames.json. They are separate from the colours of its cards.</param>
+/// <param name="Voice">The name of its voice in Game/Voices.json. A click on its portrait on the board babbles one of its <paramref name="Lines"/> in that voice; with no voice it says nothing.</param>
+/// <param name="Lines">The things it says when clicked, one is chosen at random. Required when it has a voice.</param>
 internal sealed record CharacterData(
     string Name,
     string Description,
@@ -304,7 +306,9 @@ internal sealed record CharacterData(
     OpponentBehavior? Behavior = null,
     DeckEntry[]? Deck = null,
     CardDefinition[]? Cards = null,
-    string[]? Colors = null)
+    string[]? Colors = null,
+    string? Voice = null,
+    string[]? Lines = null)
 {
     /// <summary>Checks that the colours, if there are any, each name a card frame.</summary>
     /// <param name="file">The file naming the character, used in the error message.</param>
@@ -313,6 +317,8 @@ internal sealed record CharacterData(
     /// <exception cref="InvalidDataException">The list is empty, repeats a colour, or names one with no frame.</exception>
     public CharacterData Validate(string file, IEnumerable<string> frames)
     {
+        if (Voice is not null && Lines is not { Length: > 0 })
+            throw new InvalidDataException($"{file} names the voice \"{Voice}\" but has no \"lines\" for it to say.");
         if (Colors is null)
             return this;
 

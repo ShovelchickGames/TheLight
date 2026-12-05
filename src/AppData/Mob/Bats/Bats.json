@@ -1,6 +1,8 @@
 {
   "name": "Bats",
   "description": "A flurry of cave bats that swoops at intruders.",
+  "voice": "Bat",
+  "lines": [ "Screeee! Flutter flutter, dark above!", "Eeek eek, swoop swoop!", "Hang with us in the caves." ],
   "colors": ["Purple"],
   "cards": [
     { "id": "cave-bat", "name": "Cave Bat", "cost": 1, "attack": 2, "defense": 1, "color": "Purple", "subtype": "Bat" },

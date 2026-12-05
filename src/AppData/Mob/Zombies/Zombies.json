@@ -1,6 +1,8 @@
 {
   "name": "Zombies",
   "description": "A walking corpse in tattered clothes.",
+  "voice": "Zombie",
+  "lines": [ "Braaaains. Fresh, warm braaaains.", "Join us. Join the shuffle.", "Hungry. So very hungry." ],
   "colors": ["Purple", "Red", "Green", "Blue", "White"],
   "cards": [
     { "id": "crawling-zombie", "name": "Crawling Zombie", "cost": 1, "attack": 1, "defense": 2, "color": "Purple", "subtype": "Zombie" },

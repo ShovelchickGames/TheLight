@@ -1,0 +1,59 @@
+{
+  "sampleRate": 22050,
+  "volume": 0.6,
+  "captionLingerSeconds": 1.5,
+  "voices": {
+    "LadyLight": {
+      "basePitchHertz": 330,
+      "pitchVariance": 0.18,
+      "waveform": "Triangle",
+      "syllableSeconds": 0.07,
+      "wordGapSeconds": 0.08,
+      "sentenceGapSeconds": 0.2,
+      "vowelStrength": 0.7,
+      "noiseFraction": 0.03,
+      "glide": 0.12,
+      "volume": 0.9,
+      "seed": 1
+    },
+    "Zombie": {
+      "basePitchHertz": 95,
+      "pitchVariance": 0.3,
+      "waveform": "Sawtooth",
+      "syllableSeconds": 0.13,
+      "wordGapSeconds": 0.18,
+      "sentenceGapSeconds": 0.4,
+      "vowelStrength": 0.85,
+      "noiseFraction": 0.12,
+      "glide": 0.05,
+      "volume": 0.8,
+      "seed": 7
+    },
+    "Rat": {
+      "basePitchHertz": 620,
+      "pitchVariance": 0.35,
+      "waveform": "Square",
+      "syllableSeconds": 0.045,
+      "wordGapSeconds": 0.05,
+      "sentenceGapSeconds": 0.12,
+      "vowelStrength": 0.5,
+      "noiseFraction": 0.08,
+      "glide": 0.3,
+      "volume": 0.55,
+      "seed": 13
+    },
+    "Bat": {
+      "basePitchHertz": 900,
+      "pitchVariance": 0.4,
+      "waveform": "Sine",
+      "syllableSeconds": 0.04,
+      "wordGapSeconds": 0.04,
+      "sentenceGapSeconds": 0.1,
+      "vowelStrength": 0.3,
+      "noiseFraction": 0.02,
+      "glide": 0.5,
+      "volume": 0.7,
+      "seed": 21
+    }
+  }
+}

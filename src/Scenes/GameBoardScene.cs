@@ -4,6 +4,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using TheLight.Audio;
 using TheLight.Data;
 using TheLight.Rules;
 
@@ -139,6 +140,8 @@ internal sealed partial class GameBoardScene : IScene
         _cards = new CardRenderer(device, data, _settings, _frames, _sprites, _pixel, _rounded, _cardFont,
             data.LoadSetIcons(), data.LoadCardArt(), raritySettings);
 
+        _voices = data.Load<VoiceSettings>(VoicesFile).Validate(VoicesFile);
+        _voicePlayer = new BabbleVoicePlayer(_voices);
         _setup = data.Load<MatchSettings>("Match.json");
         _campaign = new Campaign(_setup.Opponents.Length, _setup.Campaign.Validate("Match.json"));
         StartMatch();
@@ -159,6 +162,8 @@ internal sealed partial class GameBoardScene : IScene
             _sides[side] = (_data.Load<CharacterData>(who.Character), _data.LoadTexture(_device, who.Portrait));
         }
 
+        CheckVoices();
+        ForgetSpeech();
         _behavior = _data.LoadBehavior(opponent);
         // Read once for both decks. Files are read again for every match, so edits to them show in the next one.
         CardSet library = _data.LoadSets();
@@ -225,10 +230,15 @@ internal sealed partial class GameBoardScene : IScene
 
     /// <summary>True when a point is over the player's portrait and its rings, where a card is dropped to go into the Shardwell.</summary>
     /// <param name="point">The point in design pixels.</param>
-    private bool OverPlayerPortrait(Point point)
+    private bool OverPlayerPortrait(Point point) => OverPortrait(Side.Player, point);
+
+    /// <summary>True when a point is over a side's portrait and its rings.</summary>
+    /// <param name="side">The side.</param>
+    /// <param name="point">The point in design pixels.</param>
+    private bool OverPortrait(Side side, Point point)
     {
-        (_, float outer) = RingRadii(Side.Player);
-        return Vector2.Distance(point.ToVector2(), new Vector2(ColumnX(), PortraitCentreY(Side.Player))) <= outer;
+        (_, float outer) = RingRadii(side);
+        return Vector2.Distance(point.ToVector2(), new Vector2(ColumnX(), PortraitCentreY(side))) <= outer;
     }
 
     /// <inheritdoc/>
@@ -260,6 +270,11 @@ internal sealed partial class GameBoardScene : IScene
             input = input with { Clicked = false };
         }
 
+        // A click on a portrait whose character has a voice makes it speak, and does nothing else.
+        if (_zoom is null && _dragged is null && input.Clicked && SpeakIfPortraitClicked())
+            input = input with { Clicked = false };
+
+        FollowSpeech((float)elapsed.TotalSeconds);
         _sleep.Fades.Advance(_match, (float)elapsed.TotalSeconds);
         FollowDraws((float)elapsed.TotalSeconds);
         FollowTip((float)elapsed.TotalSeconds);
@@ -329,6 +344,7 @@ internal sealed partial class GameBoardScene : IScene
                 picture.Dispose();
         }
 
+        _voicePlayer.Dispose();
         _font.Dispose();
         _cardFont.Dispose();
         _shardFont.Dispose();

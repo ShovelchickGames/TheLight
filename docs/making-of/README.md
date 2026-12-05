@@ -24,3 +24,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 006 | 2026-12-05 | [Colour circles follow the bands](006-color-circles-follow-the-bands.md) | The circles are 15px and spread evenly between the right edges of the shards and life bands. |
 | 007 | 2026-12-05 | [Colour circles between the deck and shards counters](007-color-circles-between-deck-and-shards.md) | The circles move to the left of the portrait, sized to fit between the Deck and Shard counters with a 3px buffer. |
 | 008 | 2026-12-05 | [Whole code base review](008-whole-code-base-review.md) | Fixed a lost-draw bug, split the 2,400-line board scene into ten files, removed repetition, completed XML docs, added tests. |
+| 009 | 2026-12-05 | [Babble voices](009-babble-voices.md) | Characters speak in procedural babble: one blip per letter, shaped by a voice profile in AppData; click a portrait to hear it. |

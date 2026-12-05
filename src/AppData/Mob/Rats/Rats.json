@@ -1,6 +1,8 @@
 {
   "name": "Rats",
   "description": "Just your standard vermin.",
+  "voice": "Rat",
+  "lines": [ "Squeak squeak! Cheese, give cheese!", "Skitter, skitter, bite the heroes!", "Gnaw gnaw gnaw." ],
   "colors": ["Purple", "Red"],
   "cards": [
     { "id": "rat", "name": "Rat", "cost": 1, "attack": 1, "defense": 1, "color": "Purple", "subtype": "Rat" },

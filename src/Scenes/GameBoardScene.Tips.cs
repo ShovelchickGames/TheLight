@@ -125,10 +125,18 @@ internal sealed partial class GameBoardScene
     /// </summary>
     private void DrawTip()
     {
-        TooltipStyle style = Style.Tooltip;
-        if (_tip is null || _tipSeconds < style.DelaySeconds)
-            return;
+        if (_tip is not null && _tipSeconds >= Style.Tooltip.DelaySeconds)
+            DrawNote(_tip, _pointerWindow);
+    }
 
+    /// <summary>
+    /// Draws a note, a tip or the caption of a spoken line, in the tip's look, in a box beside a point that stays inside the window.
+    /// </summary>
+    /// <param name="note">The topic and the words.</param>
+    /// <param name="anchor">The point in the window that the box sits beside.</param>
+    private void DrawNote(TipText note, Point anchor)
+    {
+        TooltipStyle style = Style.Tooltip;
         float scale = Fit().Scale;
         float size = style.TextSize * scale;
         int padding = (int)MathF.Round(style.Padding * scale);
@@ -137,7 +145,7 @@ internal sealed partial class GameBoardScene
         var lines = new List<string>();
         string line = "";
         // The description starts with a capital, whatever the data says.
-        string description = _tip.Text.Length > 0 ? char.ToUpperInvariant(_tip.Text[0]) + _tip.Text[1..] : _tip.Text;
+        string description = note.Text.Length > 0 ? char.ToUpperInvariant(note.Text[0]) + note.Text[1..] : note.Text;
         foreach (string word in description.Split(' '))
         {
             string tried = line.Length == 0 ? word : $"{line} {word}";
@@ -155,17 +163,17 @@ internal sealed partial class GameBoardScene
         lines.Add(line);
         int lineHeight = (int)MathF.Round(_shardFont.LineHeightFraction * size);
         int titleHeight = (int)MathF.Round(_font.LineHeightFraction * size);
-        int width = (int)MathF.Ceiling(Math.Max(_font.Width(_tip.Title, size), lines.Max(row => _shardFont.Width(row, size)))) + 2 * padding;
+        int width = (int)MathF.Ceiling(Math.Max(_font.Width(note.Title, size), lines.Max(row => _shardFont.Width(row, size)))) + 2 * padding;
         int height = titleHeight + lines.Count * lineHeight + 2 * padding;
         Viewport view = _device.Viewport;
         int gap = (int)MathF.Round(style.PointerGap * scale);
-        int x = Math.Clamp(_pointerWindow.X + gap, 0, Math.Max(0, view.Width - width));
-        int y = Math.Clamp(_pointerWindow.Y + gap, 0, Math.Max(0, view.Height - height));
+        int x = Math.Clamp(anchor.X + gap, 0, Math.Max(0, view.Width - width));
+        int y = Math.Clamp(anchor.Y + gap, 0, Math.Max(0, view.Height - height));
         var box = new Rectangle(x, y, width, height);
         int radius = (int)MathF.Round(style.CornerRadius * scale);
         _rounded.Fill(_sprites, box, radius, style.Fill);
         _rounded.Outline(_sprites, box, radius, 1, style.Border);
-        _font.DrawLeft(_sprites, _tip.Title, new Vector2(x + padding, y + padding), size, style.TextColor);
+        _font.DrawLeft(_sprites, note.Title, new Vector2(x + padding, y + padding), size, style.TextColor);
         for (int i = 0; i < lines.Count; i++)
             _shardFont.DrawLeft(_sprites, lines[i], new Vector2(x + padding, y + padding + titleHeight + i * lineHeight), size, style.TextColor);
     }
