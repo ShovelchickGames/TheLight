@@ -1,0 +1,36 @@
+<!-- 261205_code -->
+<!-- 261205_documentation -->
+
+# 007: Colour circles between the deck and shards counters
+
+- **Date:** 2026-12-05
+- **Status:** Written, not built or seen
+- **Area:** rendering
+
+## The goal
+
+Move chapter 006's colour circles from the right of the portrait to the left, between the Deck counter and the Shard counter, sized to fit with a 3px buffer on each side.
+
+## What we did
+
+- The circles now follow the picture's edge on the left, flush against it (`gap` 0), from the top of the Deck box up to the left end of the Shard band. The first colour (Purple) is nearest the Shard counter.
+- `shardColorCircles.diameter` is replaced by `buffer` (3). The diameter is worked out each frame from the length of that stretch: `count * d + (count - 1) * spacing + 2 * buffer` equals the arc length at the circles' centre radius, solved for `d` and rounded to a whole pixel. The group is then centred in the stretch.
+- `spacing` is 0 (was 10): the stretch is only about 65px, so 10px gaps would leave circles about 2px wide.
+- Kept as they were: 1px black border, circles for the portrait's colours filled and the rest empty, white portrait rings.
+
+## Decisions and trade-offs
+
+- **Decision:** "3px buffer on each side" is read as 3px at each end of the row, between the first circle and the Shard band and between the last circle and the Deck box. The owner had not answered the spacing question, so 0 was used.
+- Because of whole-pixel rounding, the real buffers can be off by up to about a pixel.
+
+## Verification
+
+Not run: `dotnet build`, `dotnet test`. Not seen on screen.
+
+## Update: 5px outside the outer circle, with space between
+
+The owner asked for the circles to be 5px from the *outer* portrait circle and to have some space between them. `shardColorCircles.gap` is 5, measured from the outer edge of the thin outer ring (not the picture's edge as before), and `spacing` is 3, a size I chose because none was given. The arc's two ends are now worked out at that larger radius (the deck box's top and the shards band's left end), and the diameter still fits the stretch with the 3px buffer, so the circles come out smaller. Not built or seen on screen.
+
+## Update: white outline, 15px out, 5px buffer
+
+The owner asked for a white outline (`borderColor` `#FFFFFF`), 15px from the outer portrait circle (`gap` 15) and the largest circles that fit with a 5px buffer at each end (`buffer` 5). The 3px `spacing` between circles is unchanged. The diameter is still worked out from the stretch, so it is as large as whole pixels allow. Not built or seen on screen.

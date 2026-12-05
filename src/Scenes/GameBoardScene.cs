@@ -1087,7 +1087,7 @@ internal sealed class GameBoardScene : IScene
             - new Vector2(0, MidlineAcross(pictureRadius, shardThickness, badge.BorderWidth, _shardFont.Width(shards, shardBox.TextSize))),
             shardBox.TextSize, badge.TextColor);
         if (side == Side.Player)
-            DrawShardColorCircles(frame.Center.ToVector2(), pictureRadius, shardWidth, lifeWidth, ring);
+            DrawShardColorCircles(frame.Center.ToVector2(), outerRadius, shardWidth, ring);
 
         PileBadges piles = Style.PileBadges;
         // Destroyed cards are a future mechanic, so none are counted yet.
@@ -1880,44 +1880,52 @@ internal sealed class GameBoardScene : IScene
         }
     }
 
-    /// <summary>Draws a circle for each colour in an arc along the right of the player's portrait.</summary>
+    /// <summary>Draws a circle for each colour in an arc along the left of the player's portrait, between the deck counter and the shards counter, a gap beyond the outer portrait circle.</summary>
     /// <param name="centre">The portrait's centre.</param>
-    /// <param name="pictureRadius">The radius of the picture (the inner circle), where the bands' inner edges meet it.</param>
+    /// <param name="outerRadius">The radius of the outer portrait circle's outer edge; the circles' inner edge is <c>gap</c> beyond it.</param>
     /// <param name="shardWidth">The length of the shards band at the top, straight across.</param>
-    /// <param name="lifeWidth">The length of the life band at the bottom, straight across.</param>
     /// <param name="ring">The ring settings, whose colours fill the circles.</param>
-    private void DrawShardColorCircles(Vector2 centre, float pictureRadius, float shardWidth,
-        float lifeWidth, PortraitRing ring)
+    private void DrawShardColorCircles(Vector2 centre, float outerRadius, float shardWidth, PortraitRing ring)
     {
-        // The arc runs down the right of the ring from where the shards band's right edge meets the picture to where
-        // the life band's does, in radians clockwise from straight right (up is negative).
-        float topReach = Math.Min(shardWidth / 2, pictureRadius * 0.98f);
-        float bottomReach = Math.Min(lifeWidth / 2, pictureRadius * 0.98f);
-        float start = -MathF.Acos(topReach / pictureRadius);
-        float end = MathF.Acos(bottomReach / pictureRadius);
+        // The arc runs up the left of the ring from the top of the deck box to the left end of the shards band, in
+        // radians up from straight left. The deck box is the highest of the three boxes at the left.
+        PileBadges piles = Style.PileBadges;
+        float boxLength = _shardFont.CapHeightFraction * piles.TextSize + 2 * piles.VerticalPadding;
+        float deckReach = boxLength + piles.BoxGap + boxLength / 2;
+        float shardReach = shardWidth / 2;
+        float inner = outerRadius + Style.ShardColorCircles.Gap;
+        float lower = MathF.Asin(Math.Min(deckReach, inner * 0.98f) / inner);
+        float upper = MathF.Acos(Math.Min(shardReach, inner * 0.98f) / inner);
+        float span = Math.Max(0, upper - lower);
         ShardColorCircles circles = Style.ShardColorCircles;
-        float radius = pictureRadius + circles.Gap + circles.Diameter / 2f;
-        // The centres are a diameter plus the space apart, measured along the circle they follow.
-        float step = (circles.Diameter + circles.Spacing) / radius;
-        for (int i = 0; i < circles.Colors.Length; i++)
+        int count = circles.Colors.Length;
+        // The circles fill the arc with the buffer left at each end. Their centres are a radius of the picture plus the
+        // gap plus half a diameter from its centre, so the length of the arc depends on the diameter:
+        // count * d + (count - 1) * spacing + 2 * buffer = span * (outerRadius + gap + d / 2), solved for d.
+        float fit = (span * inner - (count - 1) * circles.Spacing - 2 * circles.Buffer) / (count - span / 2);
+        int diameter = Math.Max(1, (int)MathF.Round(fit));
+        float radius = inner + diameter / 2f;
+        // The centres are a diameter plus the space apart, measured along the circle they follow; the group is
+        // centred on the arc, and the first colour is nearest the shards counter.
+        float step = (diameter + circles.Spacing) / radius;
+        float first = (lower + upper) / 2 + (count - 1) / 2f * step;
+        for (int i = 0; i < count; i++)
         {
             string name = circles.Colors[i];
             Color fill = ring.Colors.TryGetValue(name, out Color named)
                 ? named
                 : throw new InvalidDataException($"GameBoard/GameBoard.json portraitRing.colors has no color for \"{name}\" (shardColorCircles).");
-            // The circles are a fixed space apart along the circle their centres follow, and the group is centred
-            // on the middle of the arc between the two bands.
-            float angle = (start + end) / 2 + (i - (circles.Colors.Length - 1) / 2f) * step;
-            Vector2 middle = centre + radius * new Vector2(MathF.Cos(angle), MathF.Sin(angle));
-            var area = new Rectangle((int)MathF.Round(middle.X - circles.Diameter / 2f),
-                (int)MathF.Round(middle.Y - circles.Diameter / 2f), circles.Diameter, circles.Diameter);
+            float up = first - i * step;
+            Vector2 middle = centre + radius * new Vector2(-MathF.Cos(up), -MathF.Sin(up));
+            var area = new Rectangle((int)MathF.Round(middle.X - diameter / 2f),
+                (int)MathF.Round(middle.Y - diameter / 2f), diameter, diameter);
             // A circle that is not lit has no fill (unlitBrightness 0) or a much darker shade of its colour; lighting one
             // is a matter of adding its colour to LitShardColors. The border is the same either way.
             float brightness = _match[Side.Player].LitShardColors.Contains(name) ? 1 : circles.UnlitBrightness;
             if (brightness > 0)
-                _rounded.Fill(_sprites, area, circles.Diameter / 2, new Color(fill.R / 255f * brightness, fill.G / 255f * brightness, fill.B / 255f * brightness, 1f));
+                _rounded.Fill(_sprites, area, diameter / 2, new Color(fill.R / 255f * brightness, fill.G / 255f * brightness, fill.B / 255f * brightness, 1f));
             if (circles.BorderWidth > 0)
-                _rounded.Outline(_sprites, area, circles.Diameter / 2, circles.BorderWidth, circles.BorderColor);
+                _rounded.Outline(_sprites, area, diameter / 2, circles.BorderWidth, circles.BorderColor);
         }
     }
 

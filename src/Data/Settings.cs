@@ -403,7 +403,7 @@ internal sealed record FloatStyle(
 /// <param name="PortraitRing">The rings round the portraits.</param>
 /// <param name="LifeBadge">The circle at the bottom of a portrait that shows its life.</param>
 /// <param name="ShardBadge">The curved band at the top of a portrait that shows its Shards.</param>
-/// <param name="ShardColorCircles">The row of circles, one for each colour, in an arc along the right of the player's portrait.</param>
+/// <param name="ShardColorCircles">The row of circles, one for each colour, in an arc along the left of the player's portrait.</param>
 /// <param name="PileBadges">The smaller circles beside it for the deck, discards and destroyed cards.</param>
 /// <param name="Corners">How rounded cards and slots are.</param>
 /// <param name="Card">The face of a card.</param>
@@ -705,19 +705,20 @@ internal sealed record BorderStyle(
 internal sealed record ShardBadge(int Padding, int VerticalPadding, int CornerRadius, int TextSize);
 
 /// <summary>
-/// A circle for each colour, drawn in an arc along the right of the player's portrait, on the picture's edge (over its rings), spaced
-/// <c>spacing</c> apart and centred on the arc between the right edge of the shards band at the top and the right edge of the life band at the bottom. Each is
-/// filled with that colour's entry in <c>portraitRing.colors</c>.
+/// A circle for each colour, drawn in an arc along the left of the player's portrait, a gap beyond the outer portrait circle, between the top
+/// of the deck box and the left end of the shards band, the first colour nearest the shards band. The circles are as wide as lets them fit
+/// that stretch with <c>buffer</c> left at each end and <c>spacing</c> between them. Each is filled with that colour's entry in
+/// <c>portraitRing.colors</c>.
 /// </summary>
-/// <param name="Diameter">Each circle's width in design pixels.</param>
-/// <param name="Gap">The space between the picture's edge (the inner circle) and the circles' inner edge, in design pixels.</param>
+/// <param name="Buffer">The space left between the first and last circle and the deck box and shards band, in design pixels.</param>
+/// <param name="Gap">The space between the outer portrait circle's outer edge and the circles' inner edge, in design pixels.</param>
 /// <param name="Spacing">The space between neighbouring circles, edge to edge, along the arc their centres follow, in design pixels.</param>
 /// <param name="UnlitBrightness">How bright the fill of a circle that is not lit is, as a part of 1: 0 leaves it with no fill, only its border; 0.25 fills it with a much darker shade of its colour, fully opaque. A lit circle has its colour as it is.</param>
 /// <param name="BorderWidth">The thickness of each circle's outline in design pixels (0 for none).</param>
 /// <param name="BorderColor">The outline's colour.</param>
 /// <param name="Colors">The colour names, in order from the top, each of which has an entry in <c>portraitRing.colors</c>.</param>
 internal sealed record ShardColorCircles(
-    int Diameter, float Gap, float Spacing, float UnlitBrightness, int BorderWidth, Color BorderColor, string[] Colors);
+    float Buffer, float Gap, float Spacing, float UnlitBrightness, int BorderWidth, Color BorderColor, string[] Colors);
 
 /// <summary>
 /// The deck, discard and destroyed counts, shown either as one curved band on the left of the ring (Combined,

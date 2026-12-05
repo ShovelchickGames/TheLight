@@ -22,3 +22,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 004 | 2026-12-05 | [Mana becomes Shards](004-mana-becomes-shards.md) | Mana is Shards; a Shard phase lets each side put a card into its Shardwell; the well refills at turn start. |
 | 005 | 2026-12-05 | [A circle for each colour](005-shard-color-circles.md) | Six 20px colour circles in an arc along the right of the player's portrait; what they show is open. |
 | 006 | 2026-12-05 | [Colour circles follow the bands](006-color-circles-follow-the-bands.md) | The circles are 15px and spread evenly between the right edges of the shards and life bands. |
+| 007 | 2026-12-05 | [Colour circles between the deck and shards counters](007-color-circles-between-deck-and-shards.md) | The circles move to the left of the portrait, sized to fit between the Deck and Shard counters with a 3px buffer. |
