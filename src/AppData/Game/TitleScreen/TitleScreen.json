@@ -15,13 +15,19 @@
   "headerWidthFraction": 0.39375,
   "headerMaxHeightFraction": 0.151875,
   "headerTitleGapFraction": 0.025,
-  "collectionButton": {
-    "text": "Collection",
+  "menuButtons": {
     "font": "Game/Fonts/DisplayFont.json",
-    "heightFraction": 0.55,
-    "gapFraction": 0.25,
+    "heightFraction": 0.6,
+    "gapFraction": 0.2,
+    "maxRowWidthFraction": 0.95,
     "fill": "#000000",
-    "textColor": "#FFFFFF"
+    "textColor": "#FFFFFF",
+    "buttons": [
+      { "text": "Deckbuilder" },
+      { "text": "Collection", "action": "Collection" },
+      { "text": "Settings" },
+      { "text": "Quit" }
+    ]
   },
   "playButton": {
     "image": "Game/TitleScreen/PlayButton.png",

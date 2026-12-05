@@ -170,7 +170,7 @@ internal sealed record DungineSettings(
 /// <param name="HeaderMaxHeightFraction">The header's maximum height as a part of the window's.</param>
 /// <param name="HeaderTitleGapFraction">The gap between the header and title as a part of the window's height.</param>
 /// <param name="PlayButton">The Play button.</param>
-/// <param name="CollectionButton">The Collection button under it, or none if left out.</param>
+/// <param name="MenuButtons">The buttons in a row with the Play button, to its right, or none if left out.</param>
 /// <param name="AppearanceSound">Optional WAV file played when the title appears.</param>
 internal sealed record TitleSettings(
     Color BackgroundColor,
@@ -180,7 +180,7 @@ internal sealed record TitleSettings(
     float WordGapFraction,
     PlayButtonSettings PlayButton,
     string? AppearanceSound = null,
-    CollectionButtonSettings? CollectionButton = null,
+    MenuButtonsSettings? MenuButtons = null,
     int HeaderWordCount = 0,
     float HeaderTopFraction = 0.04f,
     float HeaderWidthFraction = 0.6f,
@@ -195,15 +195,31 @@ internal sealed record TitleSettings(
 internal sealed record PlayButtonSettings(
     string Image, float DelaySeconds, float HeightFraction, float MaxSpaceFraction);
 
-/// <summary>The Collection button of the title screen, drawn in the style of the Play button.</summary>
+/// <summary>What pressing a title-screen menu button does.</summary>
+internal enum TitleAction
+{
+    /// <summary>Nothing yet: the button is a placeholder.</summary>
+    None,
+
+    /// <summary>Opens the Collection screen.</summary>
+    Collection,
+}
+
+/// <summary>One button of the title screen's menu.</summary>
 /// <param name="Text">The words on the button.</param>
+/// <param name="Action">What pressing it does; left out, it does nothing yet.</param>
+internal sealed record MenuButton(string Text, TitleAction Action = TitleAction.None);
+
+/// <summary>The buttons beside the Play button on the title screen, in one row with it, drawn in the style of the Play button.</summary>
 /// <param name="Font">The font file of the words.</param>
-/// <param name="HeightFraction">The button's height as a part of the Play button's.</param>
-/// <param name="GapFraction">The gap above it as a part of the Play button's height.</param>
-/// <param name="Fill">The button's colour.</param>
+/// <param name="HeightFraction">Each button's height as a part of the Play button's.</param>
+/// <param name="GapFraction">The gap to the left of each button as a part of the Play button's height.</param>
+/// <param name="MaxRowWidthFraction">The most of the window's width the whole row, Play included, may take.</param>
+/// <param name="Fill">The buttons' colour.</param>
 /// <param name="TextColor">The words' colour.</param>
-internal sealed record CollectionButtonSettings(
-    string Text, string Font, float HeightFraction, float GapFraction, Color Fill, Color TextColor);
+/// <param name="Buttons">The buttons, from the left.</param>
+internal sealed record MenuButtonsSettings(
+    string Font, float HeightFraction, float GapFraction, float MaxRowWidthFraction, Color Fill, Color TextColor, MenuButton[] Buttons);
 
 /// <summary>AppData/Game/Collection/Collection.json</summary>
 /// <param name="BackgroundColor">The screen's colour.</param>

@@ -38,7 +38,7 @@ The folder is copied beside the executable on every build. Publishing zips it in
 | `Dungine/Dungine-Intro.mp4` | Reusable Dungine engine splash video, the source of the frames and sound. Left out of `AppData.pak`, since the game does not play it. |
 | `Dungine/Dungine.json` | The startup splash's frame rate and playback files, extracted from the MP4, and the colour of the bars beside the picture. |
 | `Dungine/Dungine-Frames.zip`, `Dungine/Dungine-Sound.wav` | The splash’s PNG frames in playback order. The entrance uses one-bit dithering and color torch flames. The WAV is the original soundtrack. |
-| `Game/TitleScreen/TitleScreen.json` | Images, background, layout, title sound and the Play button's delay and size. |
+| `Game/TitleScreen/TitleScreen.json` | Images, background, layout, title sound, the Play button's delay and size, and the `menuButtons` beside it in one row (`maxRowWidthFraction` keeps the row inside the window) (Collection works; Deckbuilder, Settings and Quit are placeholders with no action yet). |
 | `Game/TitleScreen/TitleScreenArt.json` | Wording, font and colours of the title images. |
 | `Game/TitleScreen/*.png` | The title words and the Play button. |
 | `Game/TitleScreen/Clunk.wav` | The sound played when the title first appears. |

@@ -1,5 +1,5 @@
-// 261203_code
-// 261203_documentation
+// 261205_code
+// 261205_documentation
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
@@ -9,15 +9,16 @@ using TheLight.Data;
 namespace TheLight.Scenes;
 
 /// <summary>
-/// The game title, its lines of words, each centred above the next, with a sound as it appears. The Play button follows
-/// after a pause, or at once on a click.
+/// The game title, its lines of words, each centred above the next, with a sound as it appears. The Play button and the
+/// menu buttons beside it in one row (Deckbuilder and Collection, then placeholders for Settings and Quit) follow after a pause, or at once
+/// on a click.
 /// </summary>
 internal sealed class TitleScene : IScene
 {
     private readonly GraphicsDevice _device;
     private readonly Func<IScene> _next;
     private readonly Func<IScene>? _collection;
-    private readonly UiFont? _collectionFont;
+    private readonly UiFont? _menuFont;
     private readonly TitleSettings _settings;
     private readonly SpriteBatch _sprites;
     // The words are trimmed to their letters and drawn at their relative sizes
@@ -33,7 +34,7 @@ internal sealed class TitleScene : IScene
     /// <param name="device">The graphics device to draw with.</param>
     /// <param name="data">The loader for the AppData files.</param>
     /// <param name="next">Makes the screen that Play leads to.</param>
-    /// <param name="collection">Makes the Collection screen, which the Collection button leads to; there is no button without it.</param>
+    /// <param name="collection">Makes the Collection screen, which the Collection button leads to; without it that button does nothing.</param>
     /// <param name="returning">True when coming back from another screen: the buttons are there at once and the sound does not play again.</param>
     public TitleScene(GraphicsDevice device, GameData data, Func<IScene> next, Func<IScene>? collection = null,
         bool returning = false)
@@ -49,8 +50,8 @@ internal sealed class TitleScene : IScene
         _playButton = data.LoadTexture(device, _settings.PlayButton.Image);
         if (_settings.AppearanceSound is { } sound)
             _appearanceSound = data.LoadSound(sound);
-        if (collection is not null && _settings.CollectionButton is { } button)
-            _collectionFont = new UiFont(device, data, button.Font);
+        if (_settings.MenuButtons is { } menu)
+            _menuFont = new UiFont(device, data, menu.Font);
         if (returning)
         {
             _time = TimeSpan.FromSeconds(_settings.PlayButton.DelaySeconds);
@@ -69,7 +70,8 @@ internal sealed class TitleScene : IScene
                 _time = TimeSpan.FromSeconds(_settings.PlayButton.DelaySeconds);
             else if (Arrange().Button.Contains(input.Pointer))
                 return _next();
-            else if (_collection is not null && CollectionArea() is { } area && area.Contains(input.Pointer))
+            else if (MenuAreas().FirstOrDefault(entry => entry.Area.Contains(input.Pointer)) is { Button: { } pressed }
+                && pressed.Action == TitleAction.Collection && _collection is not null)
                 return _collection();
         }
 
@@ -121,27 +123,54 @@ internal sealed class TitleScene : IScene
         float titleBottom = titleTop + (title.Sum(word => word.Height) + titleGap * Math.Max(0, title.Length - 1)) * titleScale;
         float space = view.Height - titleBottom;
         float height = Math.Min(view.Height * button.HeightFraction, space * button.MaxSpaceFraction);
-        // With a Collection button the two sit together, centred in the space, and shrink to fit it.
-        float together = _settings.CollectionButton is { } collection && _collectionFont is not null
-            ? 1 + collection.GapFraction + collection.HeightFraction : 1;
-        height = Math.Min(height, space * 0.85f / together);
         float width = height * _playButton.Width / _playButton.Height;
-        var bounds = new Rectangle((int)((view.Width - width) / 2), (int)(titleBottom + (space - height * together) / 2),
+        float rowWidth = width;
+        if (_settings.MenuButtons is { } menu && _menuFont is not null)
+        {
+            // Play and the menu buttons share one row, centred, and shrink together to fit the window's width.
+            rowWidth += MenuWidths((int)height).Sum() + menu.Buttons.Length * menu.GapFraction * height;
+            float scale = Math.Min(1, view.Width * menu.MaxRowWidthFraction / rowWidth);
+            height *= scale;
+            width *= scale;
+            rowWidth *= scale;
+        }
+
+        var bounds = new Rectangle((int)((view.Width - rowWidth) / 2), (int)(titleBottom + (space - height) / 2),
             (int)width, (int)height);
         return (headerScale, headerTop, headerGap, titleScale, titleTop, titleGap, bounds);
     }
 
-    /// <summary>Where the Collection button goes: under the Play button, and the pair moves up if the window is short.</summary>
-    /// <returns>The button's area, or <see langword="null"/> if the screen has no such button.</returns>
-    private Rectangle? CollectionArea()
+    /// <summary>Works out the widths of the menu buttons for a Play button of the given height.</summary>
+    /// <param name="playHeight">The Play button's height in pixels.</param>
+    /// <returns>Each menu button's width, from the left; empty if the screen has no menu buttons.</returns>
+    private float[] MenuWidths(int playHeight)
     {
-        if (_settings.CollectionButton is not { } collection || _collectionFont is null)
-            return null;
+        if (_settings.MenuButtons is not { } menu || _menuFont is null)
+            return [];
+
+        float height = playHeight * menu.HeightFraction;
+        return [.. menu.Buttons.Select(button => _menuFont.Width(button.Text, height * 0.55f) + height)];
+    }
+
+    /// <summary>Where the menu buttons go: in the Play button's row, to its right.</summary>
+    /// <returns>Each button and its area, from the left; empty if the screen has no menu buttons.</returns>
+    private IEnumerable<(MenuButton Button, Rectangle Area)> MenuAreas()
+    {
+        if (_settings.MenuButtons is not { } menu || _menuFont is null)
+            yield break;
 
         Rectangle play = Arrange().Button;
-        int height = (int)(play.Height * collection.HeightFraction);
-        int width = Math.Max(play.Width, (int)(_collectionFont.Width(collection.Text, height * 0.55f) + height));
-        return new Rectangle(play.Center.X - width / 2, play.Bottom + (int)(play.Height * collection.GapFraction), width, height);
+        int height = (int)(play.Height * menu.HeightFraction);
+        int gap = (int)(play.Height * menu.GapFraction);
+        float[] widths = MenuWidths(play.Height);
+        int left = play.Right;
+        for (int index = 0; index < widths.Length; index++)
+        {
+            left += gap;
+            yield return (menu.Buttons[index],
+                new Rectangle(left, play.Center.Y - height / 2, (int)widths[index], height));
+            left += (int)widths[index];
+        }
     }
 
     /// <inheritdoc/>
@@ -159,12 +188,15 @@ internal sealed class TitleScene : IScene
         if (ButtonShown)
         {
             DrawCentred(_playButton, button.Y, (float)button.Height / _playButton.Height);
-            if (CollectionArea() is { } area && _settings.CollectionButton is { } collection && _collectionFont is not null)
+            if (_settings.MenuButtons is { } menu && _menuFont is not null)
             {
-                _collectionFont.SetTransform(Matrix.Identity);
-                _sprites.Draw(_pixelTexture, area, collection.Fill);
-                _collectionFont.DrawMiddle(_sprites, collection.Text, area.Center.ToVector2(), area.Height * 0.55f,
-                    collection.TextColor, area.Width * 0.9f);
+                _menuFont.SetTransform(Matrix.Identity);
+                foreach ((MenuButton menuButton, Rectangle area) in MenuAreas())
+                {
+                    _sprites.Draw(_pixelTexture, area, menu.Fill);
+                    _menuFont.DrawMiddle(_sprites, menuButton.Text, area.Center.ToVector2(), area.Height * 0.55f,
+                        menu.TextColor, area.Width * 0.9f);
+                }
             }
         }
 
@@ -197,6 +229,6 @@ internal sealed class TitleScene : IScene
     {
         _sprites.Dispose();
         _pixelTexture.Dispose();
-        _collectionFont?.Dispose();
+        _menuFont?.Dispose();
     }
 }

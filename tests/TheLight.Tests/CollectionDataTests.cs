@@ -23,6 +23,6 @@ public class CollectionDataTests
         Assert.True(collection.Columns > 0 && collection.Rows > 0);
 
         TitleSettings title = data.Load<TitleSettings>("Game/TitleScreen/TitleScreen.json");
-        Assert.Equal("Collection", title.CollectionButton?.Text);
+        Assert.Equal(TitleAction.Collection, title.MenuButtons?.Buttons.Single(button => button.Text == "Collection").Action);
     }
 }

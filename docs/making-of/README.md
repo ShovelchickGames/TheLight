@@ -27,3 +27,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 009 | 2026-12-05 | [Babble voices](009-babble-voices.md) | Characters speak in procedural babble: one blip per letter, shaped by a voice profile in AppData; click a portrait to hear it. |
 | 010 | 2026-12-05 | [Robotic formant speech](010-formant-speech.md) | A second voice engine: text becomes speech sounds by spelling rules and is spoken by a formant synthesizer, so the words can be understood; each voice picks babble or formant. |
 | 011 | 2026-12-05 | [A more human formant voice](011-human-formant-voice.md) | Glottal pulse with jitter and breath, stress, phrase melody, rhythm, coarticulation and a pronunciation dictionary in AppData make the formant voice sound more like a person. |
+| 012 | 2026-12-05 | [Five buttons on the title screen](012-title-screen-buttons.md) | Play, Deckbuilder, Collection, Settings and Quit buttons, defined in TitleScreen.json. |
