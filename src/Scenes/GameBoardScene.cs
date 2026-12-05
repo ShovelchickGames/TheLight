@@ -1049,6 +1049,8 @@ internal sealed class GameBoardScene : IScene
         float glowTurn = _clock / Math.Max(ring.GlowRotationSeconds, 0.001f);
         _rounded.ColorRing(_sprites, around, ring.Width, ring.OuterWidth, ring.OuterColor, ringColors,
             ring.BlendFraction, active ? ring.GlowWidth : 0, active ? ring.GlowOpacityFraction : 0, glowTurn);
+        if (side == Side.Player)
+            DrawShardColorCircles(frame.Center.ToVector2(), outerRadius, ring);
         // The life band mirrors the shards band at the bottom of the ring: its inner edge on the picture's edge,
         // curving with it, as long as its number plus padding.
         string life = Template.Fill(text.Life, ("value", Math.Max(0, state.Life)));
@@ -1872,6 +1874,29 @@ internal sealed class GameBoardScene : IScene
             var bounds = new Rectangle(left + i * style.Step, top, style.CardWidth, style.CardHeight);
             Glow(bounds, Style.Corners.Card);
             _cards.Draw(bounds, stack[i].Card, 0, _settings.Colors.Card.Face);
+        }
+    }
+
+    /// <summary>Draws a circle for each colour in an arc along the right of the player's portrait.</summary>
+    /// <param name="centre">The portrait's centre.</param>
+    /// <param name="outerRadius">The radius of the portrait's outer ring.</param>
+    /// <param name="ring">The ring settings, whose colours fill the circles.</param>
+    private void DrawShardColorCircles(Vector2 centre, float outerRadius, PortraitRing ring)
+    {
+        ShardColorCircles circles = Style.ShardColorCircles;
+        for (int i = 0; i < circles.Colors.Length; i++)
+        {
+            string name = circles.Colors[i];
+            Color fill = ring.Colors.TryGetValue(name, out Color named)
+                ? named
+                : throw new InvalidDataException($"GameBoard/GameBoard.json portraitRing.colors has no color for \"{name}\" (shardColorCircles).");
+            float angle = MathHelper.ToRadians(circles.CenterDegrees + (i - (circles.Colors.Length - 1) / 2f) * circles.StepDegrees);
+            Vector2 middle = centre + (outerRadius + circles.Gap + circles.Diameter / 2f) * new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+            var area = new Rectangle((int)MathF.Round(middle.X - circles.Diameter / 2f),
+                (int)MathF.Round(middle.Y - circles.Diameter / 2f), circles.Diameter, circles.Diameter);
+            _rounded.Fill(_sprites, area, circles.Diameter / 2, fill);
+            if (circles.BorderWidth > 0)
+                _rounded.Outline(_sprites, area, circles.Diameter / 2, circles.BorderWidth, circles.BorderColor);
         }
     }
 

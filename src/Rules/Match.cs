@@ -8,7 +8,8 @@ internal enum TurnPhase
 {
     Start,
     Draw,
-    Shards,
+    /// <summary>The side may put a card from its hand into its Shardwell.</summary>
+    Shard,
     /// <summary>Cards are being cast.</summary>
     Play,
     /// <summary>Cards are attacking.</summary>

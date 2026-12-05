@@ -20,3 +20,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 002 | 2026-12-05 | [A deck for Lady Light](002-lady-light-deck.md) | Lady Light gets a 40-card White deck from the Unlimited set (and, in 003, becomes the player). |
 | 003 | 2026-12-05 | [Lady Light is the player](003-lady-light-is-the-player.md) | Match.json now names Lady Light, with her White deck, as the player instead of Dronningen. |
 | 004 | 2026-12-05 | [Mana becomes Shards](004-mana-becomes-shards.md) | Mana is Shards; a Shard phase lets each side put a card into its Shardwell; the well refills at turn start. |
+| 005 | 2026-12-05 | [A circle for each colour](005-shard-color-circles.md) | Six 20px colour circles in an arc along the right of the player's portrait; what they show is open. |
