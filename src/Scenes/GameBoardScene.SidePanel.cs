@@ -35,7 +35,7 @@ internal sealed partial class GameBoardScene
         DrawLifeBand(side, state, centre, pictureRadius);
         float shardWidth = DrawShardsBand(state, centre, pictureRadius);
         if (side == Side.Player)
-            DrawShardColorCircles(centre, outerRadius, shardWidth);
+            DrawShardColorCircles(centre, pictureRadius, state, shardWidth);
 
         DrawPileCounters(state, centre, ringRadius, pictureRadius);
 
@@ -257,19 +257,22 @@ internal sealed partial class GameBoardScene
             : throw new InvalidDataException($"GameBoard/GameBoard.json portraitRing.colors has no color for \"{name}\" ({setting}).");
 
     /// <summary>
-    /// Draws a circle for each colour in an arc up the left of the player's portrait, a gap beyond its outer circle,
+    /// Draws a circle for each colour in an arc up the left of the player's portrait, in line with the counters' boxes,
     /// centred between the deck counter and the shards counter.
     /// </summary>
     /// <param name="centre">The portrait's centre.</param>
-    /// <param name="outerRadius">The radius of the outer portrait circle's outer edge.</param>
+    /// <param name="pictureRadius">The radius of the round picture, where the counters' boxes start.</param>
+    /// <param name="state">The player's state, whose counters set how thick the deck box is.</param>
     /// <param name="shardWidth">The length of the shards band at the top, straight across.</param>
-    private void DrawShardColorCircles(Vector2 centre, float outerRadius, float shardWidth)
+    private void DrawShardColorCircles(Vector2 centre, float pictureRadius, PlayerState state, float shardWidth)
     {
         // The deck box is the highest of the three boxes at the left of the portrait.
         float deckReach = PileBoxPitch() + PileBoxLength() / 2;
         ShardColorCircles circles = Style.ShardColorCircles;
         int count = circles.Colors.Length;
-        ColorCircleRow row = BoardGeometry.ColorCircles(outerRadius, circles.Gap, circles.Buffer, circles.Shrink,
+        // The circles sit in line with the counters: their centres halfway across the deck box's thickness, moved out by gap.
+        float centreRadius = pictureRadius + PileThickness(PileTexts(state)) / 2 + circles.Gap;
+        ColorCircleRow row = BoardGeometry.ColorCircles(centreRadius, circles.Buffer, circles.Shrink,
             circles.Spacing, count, deckReach, shardWidth / 2);
         HashSet<string> lit = _match[Side.Player].LitShardColors;
         for (int i = 0; i < count; i++)

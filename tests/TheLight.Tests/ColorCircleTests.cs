@@ -11,15 +11,15 @@ namespace TheLight.Tests;
 /// <summary>Tests where the colour circles go beside the player's portrait, and the settings they are read from.</summary>
 public class ColorCircleTests
 {
-    private const float OuterRadius = 100;
+    private const float CentreRadius = 120;
     private const float DeckReach = 40;
     private const float ShardReach = 50;
     private const int Count = 6;
 
     private static readonly string AppData = Path.Combine(AppContext.BaseDirectory, "AppData");
 
-    private static ColorCircleRow Row(float buffer = 5, int shrink = 0, float gap = 12) =>
-        BoardGeometry.ColorCircles(OuterRadius, gap, buffer, shrink, spacing: 3, Count, DeckReach, ShardReach);
+    private static ColorCircleRow Row(float buffer = 5, int shrink = 0, float centreRadius = CentreRadius) =>
+        BoardGeometry.ColorCircles(centreRadius, buffer, shrink, spacing: 3, Count, DeckReach, ShardReach);
 
     [Theory]
     [InlineData(3)]
@@ -58,11 +58,12 @@ public class ColorCircleTests
     }
 
     [Fact]
-    public void CirclesSitTheGapBeyondTheOuterCircle()
+    public void CirclesAreCentredOnTheGivenRadius()
     {
-        ColorCircleRow row = Row(gap: 12);
+        ColorCircleRow row = Row(centreRadius: 90);
 
-        Assert.Equal(OuterRadius + 12 + row.Diameter / 2f, row.CentreRadius, 0.01f);
+        Assert.Equal(90, row.CentreRadius, 0.01f);
+        Assert.Equal(90, Vector2.Distance(Vector2.Zero, row.CentreOf(Vector2.Zero, 2, Count)), 0.01f);
     }
 
     [Fact]

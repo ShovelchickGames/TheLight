@@ -1,4 +1,4 @@
-// 261203_code
+// 261205_code
 // 261203_documentation
 
 using Microsoft.Xna.Framework;
@@ -115,30 +115,27 @@ internal static class BoardGeometry
     /// Where the row of colour circles goes: an arc up the left of the portrait, from just above the top of the deck box
     /// to just left of the shards band's left end, in the largest circles that fit with the buffer left at each end.
     /// </summary>
-    /// <param name="outerRadius">The radius of the outer portrait circle's outer edge.</param>
-    /// <param name="gap">The space between that edge and the circles' inner edge.</param>
+    /// <param name="centreRadius">How far the circles' centres are from the portrait's centre.</param>
     /// <param name="buffer">The space between the first circle and the shards band, and between the last circle and the deck box.</param>
     /// <param name="shrink">How many pixels narrower each circle is than the largest that fits.</param>
     /// <param name="spacing">The space between neighbouring circles that the fitted size allows for.</param>
     /// <param name="count">The number of circles.</param>
     /// <param name="deckReach">How far above the portrait's centre the top of the deck box is.</param>
     /// <param name="shardReach">How far left of the portrait's centre the shards band's left end is.</param>
-    /// <returns>The circles' diameter, how far their centres are from the portrait's centre, and the angles of the first and last.</returns>
-    public static ColorCircleRow ColorCircles(float outerRadius, float gap, float buffer, int shrink, float spacing,
+    /// <returns>The circles' diameter, and the angles of the first and last.</returns>
+    public static ColorCircleRow ColorCircles(float centreRadius, float buffer, int shrink, float spacing,
         int count, float deckReach, float shardReach)
     {
-        // Angles are in radians up from straight left. The arc's ends are worked out on the circles' inner edge, which is
-        // as near the portrait as they get; the 0.98 keeps a box that reaches the edge from making the arc empty.
-        float inner = outerRadius + gap;
-        float lower = MathF.Asin(Math.Min(deckReach, inner * 0.98f) / inner);
-        float upper = MathF.Acos(Math.Min(shardReach, inner * 0.98f) / inner);
+        // Angles are in radians up from straight left. The arc's ends are worked out on the circles' centre line; the 0.98
+        // keeps a box that reaches the line from making the arc empty.
+        float radius = centreRadius;
+        float lower = MathF.Asin(Math.Min(deckReach, radius * 0.98f) / radius);
+        float upper = MathF.Acos(Math.Min(shardReach, radius * 0.98f) / radius);
         float span = Math.Max(0, upper - lower);
 
-        // The circles' centres are half a diameter further out than the inner edge, so the arc's length depends on the
-        // diameter: count * d + (count - 1) * spacing + 2 * buffer = span * (inner + d / 2), solved for d.
-        float fitted = (span * inner - (count - 1) * spacing - 2 * buffer) / (count - span / 2);
+        // count * d + (count - 1) * spacing + 2 * buffer = span * radius, solved for d.
+        float fitted = (span * radius - (count - 1) * spacing - 2 * buffer) / count;
         int diameter = Math.Max(1, (int)MathF.Round(fitted) - shrink);
-        float radius = inner + diameter / 2f;
 
         // The first circle's edge is the buffer from the shards band's left end and the last circle's edge the buffer from
         // the deck box's top, each measured straight across, so the row is centred between the two counters.

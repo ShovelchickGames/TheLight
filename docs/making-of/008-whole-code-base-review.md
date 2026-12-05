@@ -36,3 +36,7 @@ A review of the whole code base for repetition, .NET 11 and C# practice, MonoGam
 ## Verification
 
 `dotnet build` 0 warnings and 0 errors (warnings are errors here); `dotnet test` 130 passed. The game was not started, so the drawing code, which moved but was not rewritten, has not been seen on screen. Run it once and look at both portraits, the phase strip, the hand and the tips before relying on this.
+
+## Update: colour circles centred on the counters' boxes
+
+The owner saw the circles sitting a little too far from the portrait. They were placed a fixed `gap` (12) outside the outer ring, not related to the Deck and Shard boxes. They are now centred across the boxes' thickness: centre radius = picture radius + half the deck box's thickness + `gap` (now 0, meaning "moved out from that middle"). The arc's ends and the fitted diameter are worked out on that radius, so the circles' size changes too. `BoardGeometry.ColorCircles` takes the centre radius instead of the outer radius and gap. Built and tested (130 pass); not seen on screen.
