@@ -208,6 +208,25 @@ public class FormantSpeechTests
         Assert.Contains(voices.Voices.Values, voice => voice.Engine == VoiceEngine.Babble);
     }
 
+    /// <summary>The "s" and "t" that start "Stay" are a soft hiss, not harsh static: they are no louder than the vowel after them and never clip.</summary>
+    [Fact]
+    public void StartOfStayIsNotHarsh()
+    {
+        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        VoiceProfile voice = data.Load<VoiceSettings>("Game/Voices.json").Validate("Game/Voices.json").Find("LadyLight", "Game/Voices.json");
+        short[] samples = Say("Stay", voice);
+        int window = Rate / 20;
+        double hiss = Rms(samples[..window]);
+        double vowel = Rms(samples[(samples.Length / 2)..(samples.Length / 2 + window)]);
+        Assert.True(hiss < vowel * 0.6, $"the hiss ({hiss:F0}) is too loud against the vowel ({vowel:F0})");
+        Assert.True(Peak(samples[..window]) < 0.6f * short.MaxValue, "the start of the word is clipped");
+    }
+
+    /// <summary>The root-mean-square loudness of some samples.</summary>
+    /// <param name="samples">The samples.</param>
+    /// <returns>The loudness.</returns>
+    private static double Rms(short[] samples) => Math.Sqrt(samples.Sum(sample => (double)sample * sample) / samples.Length);
+
     private static readonly Lexicon Words = Lexicon.From(new Dictionary<string, string>
     {
         ["zombie"] = "Z AA1 M B IY0",

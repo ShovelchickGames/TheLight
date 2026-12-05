@@ -64,7 +64,7 @@ internal static class FormantSynthesizer
     private const float FourthWeight = 0.2f;
     private const float FifthWeight = 0.1f;
     private const float VowelMakeUp = 0.5f;
-    private const float HissMakeUp = 4f;
+    private const float HissMakeUp = 1.5f;
 
     // How much of the breath setting is let into the voiced sound, and how much of it is there while the vocal folds are shut.
     private const float BreathShare = 0.5f;
@@ -134,9 +134,9 @@ internal static class FormantSynthesizer
         static Phone Hum(float first, float second, float third, float loudness, float length = 1) =>
             new(first, second, third, 1, 0, 3000, loudness, length, 0.03f, 0);
         static Phone Rush(float voicing, float hiss, float hertz, float length = 1.1f) =>
-            new(300, 1500, 2500, voicing, hiss, hertz, voicing > 0 ? 0.6f : 0.1f, length, 0.01f, 0);
+            new(300, 1500, 2500, voicing, hiss, hertz, voicing > 0 ? 0.6f : 0.1f, length, 0.02f, 0);
         static Phone Stop(float second, float voicing, float hertz) =>
-            new(250, second, 2500, voicing, 0.5f, hertz, voicing > 0 ? 0.5f : 0.1f, 0.8f, 0.006f, 0.6f);
+            new(250, second, 2500, voicing, 0.35f, hertz, voicing > 0 ? 0.5f : 0.1f, 0.8f, 0.012f, 0.6f);
 
         return sound switch
         {
@@ -162,7 +162,7 @@ internal static class FormantSynthesizer
             Phoneme.ZH => Rush(0.6f, 0.35f, 3000),
             Phoneme.DH => Rush(0.5f, 0.2f, 3500, 0.8f),
             Phoneme.F => Rush(0, 0.35f, 4000),
-            Phoneme.S => Rush(0, 0.6f, 6000),
+            Phoneme.S => Rush(0, 0.45f, 6000),
             Phoneme.SH => Rush(0, 0.6f, 3000),
             Phoneme.TH => Rush(0, 0.2f, 4500),
             Phoneme.H => Rush(0, 0.3f, 1500, 0.8f),
