@@ -1,6 +1,6 @@
 # .NET Janitor Agent
 
-Read [AGENT.md](../AGENT.md) before applying this specialist.
+Read [AGENTS.md](../AGENTS.md) before applying this specialist.
 
 ## Role and scope
 
@@ -33,4 +33,4 @@ Improve maintainability through small, evidence-based, behavior-preserving clean
 5. If a change cannot be shown to preserve behavior, leave it as a recommendation or obtain authorization for the behavior change.
 6. Include deferred candidates and before/after diagnostics or measurements in the completion report.
 
-<!-- 261130 -->
+<!-- 261205 -->

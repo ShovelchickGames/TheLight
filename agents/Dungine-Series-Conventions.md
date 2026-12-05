@@ -1,6 +1,6 @@
 # Series conventions
 
-Copied from *Queen of the Darkness* (which copied it from *The Lich King*, then *The Dragon*, then *The Rogue*), because `AGENT.md` here does not contain it. Update this file when a convention changes.
+Copied from *Queen of the Darkness* (which copied it from *The Lich King*, then *The Dragon*, then *The Rogue*), because `AGENTS.md` here does not contain it. Update this file when a convention changes.
 
 These games form a series that builds toward a complex card/RPG. *The Knight*, a simple card game, is the first, *The Wizard* is the second, *The Rogue* is the third, *The Dragon* is the fourth (its iteration closed at version 1.0 on 2026-12-03), *The Lich King* is the fifth (closed at version 1.0.0.0 on 2026-12-03), *Queen of the Darkness* is the sixth (closed at version 1.0.0.0 on 2026-12-05), and *TheLight*, this game, is the seventh. *TheLight* builds on *Queen of the Darkness's* engine and content. Each game is its own MonoGame project in its own repository. Copy this section into each new game and update it there when a convention changes. When an earlier game's repository is available, treat it as read-only reference unless the owner asks for a change to it.
 
@@ -23,6 +23,7 @@ These games form a series that builds toward a complex card/RPG. *The Knight*, a
 
 The game is defined by [`src/AppData/`](../src/AppData/README.md); the source code is the engine that makes it work.
 
+- Game-specific resources, data and information go in `AppData/*`; engine-specific ones go in the source code.
 - Put configuration, rules, lists, tuning values, text, colours and images in `AppData/`, as JSON wherever the content is data. Keep source files for code and logic.
 - When adding a feature, define its data first and have the code read it. Do not hard-code values that change what the game is.
 - A missing or misspelled setting is an error that names the file.
@@ -42,7 +43,7 @@ The game is defined by [`src/AppData/`](../src/AppData/README.md); the source co
 - Every set lives in its own folder, `Set/<Name>/<Name>.json` (`Set/TheRogue/TheRogue.json`), which also holds the set's art, and has a set `name` ("The Rogue") and a `code` of four capital letters or digits (`RGUE`), then an optional `icon` (an image in the set's folder, drawn at the right of a full card's type bar; the frame images carry no set symbol of their own) and its `cards`. A card's art is a PNG named for its id in the set's folder (`Set/Alpha/ALPH-Erupt_the_Torrent.png`), drawn in the frame's picture window. A card's `id` is `CODE-Card_Name`: the code, a hyphen, and the card name with spaces as underscores (`DRGN-Flint_Urchin`). The id may be used once, so the same card name can sit in two sets.
 - **A card name is one card in every set, as in Magic: the Gathering.** Reprints must have the same color, type, cost, numbers and abilities; only art, frames, flavor text and other looks may differ by set. The loader fails, naming the file and the field, when same-named cards differ in gameplay.
 - A card can name a `color` in its JSON. A coloured card is drawn on that colour's frame (`Card/Frames/<Colour>.png`), with its words placed by `Card/Frames.json`; a card with no colour keeps the plain look.
-- Card types are Creature, Interrupt, Ritual, Charm and Relic (`"type": "Interrupt"`, `"Ritual"`, `"Charm"`, `"Relic"`; a creature has no `type`). An interrupt can be cast at any time and goes on a stack that resolves newest first; a ritual is cast on its caster's own turn. Charm and Relic are permanents that stay on the board; their rules are not set yet, so no card may have either type. A ritual or interrupt has exactly one effect: `damage`, `defenseBonus`, `heal`, `draw` or `mana`. The label each type shows on a card frame is `frameCreature`, `frameInterrupt`, `frameRitual`, `frameCharm` or `frameRelic` in `GameBoard/GameBoard.json`; a new type needs its name in `CardType` and its label there.
+- Card types are Creature, Interrupt, Ritual, Charm and Relic (`"type": "Interrupt"`, `"Ritual"`, `"Charm"`, `"Relic"`; a creature has no `type`). An interrupt can be cast at any time and goes on a stack that resolves newest first; a ritual is cast on its caster's own turn. Charm and Relic are permanents that stay on the board; their rules are not set yet, so no card may have either type. A ritual or interrupt has exactly one effect: `damage`, `defenseBonus`, `heal`, `draw` or `shards`. Mana is now Shards: each side has a Shardwell, a side's turn has a Shard phase in which a card dragged from the hand onto the side's portrait goes into the Shardwell, and the rules live in `Rules/Rules.json` (`shardWellStart`, `shardCardsPerPhase`, `shardsPerCard`). The label each type shows on a card frame is `frameCreature`, `frameInterrupt`, `frameRitual`, `frameCharm` or `frameRelic` in `GameBoard/GameBoard.json`; a new type needs its name in `CardType` and its label there.
 - Keywords (Formation, Quickstrike, Doublestrike, Aerial, Ward, Overrun, Revive, Alert, Guardian, Intercept, Swift, Lifedrain) are defined in `Card/Keywords.json`, with the owner's reminder text, and run by `Rules/Keywords.cs` and `Match`; the loader refuses a keyword the game does not do yet. Hand cards show only the keyword labels.
 - The Collection screen (`Game/Collection/Collection.json`, a button on the title screen) lists each set's cards alphabetically and, unlike the board, has a free-size window (minimum 1280×720, any shape). Player preferences (the phase-triangle toggle) are saved to `preferences.json` in the user's application-data folder.
 - Card rarities are Common, Uncommon, Rare and Epic, listed from the most common to the rarest in `Card/Rarities.json`; add a rarity there to add one. A card's optional `"rarity"` must name one of them, or loading fails naming the card's file. The hand's sort by Rarity follows that order; a card without a rarity sorts before every rarity. The set icon on a card with a rarity is painted in that rarity's colour, outline, gradient and glow from the same file (Common charcoal with a light outline, Uncommon silver, Rare gold, Epic ember orange with a slight glow); a card without a rarity shows the icon as it is.
@@ -60,6 +61,18 @@ The game is defined by [`src/AppData/`](../src/AppData/README.md); the source co
 
 - Follow [`docs/making-of/README.md`](../docs/making-of/README.md): one numbered, dated chapter for each meaningful step, never renumbered, honest about what was verified. When your work changes the game (features, setup, tooling, notable decisions or problems), add the chapter as part of the task, not afterwards. Use the template and conventions in that README, put images or attachments in `docs/making-of/assets/<chapter>/`, and add the chapter to the index table.
 - End each game with a "What carries forward" chapter: the code, data formats, conventions and lessons the next game should take, and what it should leave behind.
+
+### The game board's code
+
+- `GameBoardScene` is a partial class split across files in `src/Scenes/` by concern: `GameBoardScene.cs` itself plus `.Play`, `.Hand`, `.HandDrawing`, `.SidePanel`, `.Phases`, `.Buttons`, `.Layout`, `.Drawing` and `.Tips`. Put new code in the partial that owns its concern rather than growing one file.
+- `BoardGeometry` holds the layout arithmetic that needs nothing but numbers (window fit, hand fan, `BoardGeometry.ColorCircles`), so it can be tested without a graphics device. `PhaseIconAtlas` holds the phase icons.
+- The row of colour circles beside the player's portrait is configured under `shardColorCircles` in `GameBoard/GameBoard.json` (size, gap, buffer) and read through the `ShardColorCircles` record in `src/Data/Settings.cs`. Change its look in the JSON, not in code.
+
+### Building and checking
+
+- Building and testing (`dotnet build`, `dotnet test`) need the .NET 11 SDK. A session without it cannot compile, so say a change was not built or run, and record that under Verification in the making-of chapter.
+- After writing a file, read it back to confirm it saved. Keep a file's existing line endings.
+- Review against: DRY, .NET 11/C# and MonoGame best practices, performance, detailed names, formatting and maintainability, missing tests, complete XML docs, and no unused code.
 
 ### Shared code
 

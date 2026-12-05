@@ -1,6 +1,6 @@
 # C# / .NET Coding Agent
 
-Read [AGENT.md](../AGENT.md) before applying this specialist.
+Read [AGENTS.md](../AGENTS.md) before applying this specialist.
 
 ## Role and scope
 
@@ -31,4 +31,4 @@ Implement authorized features and fixes or review existing code.  Use the planni
 
 Report actionable findings in severity order, with file/symbol or line, evidence, impact, and suggested correction. Prioritize bugs, security, compatibility and missing verification over style preferences. Distinguish confirmed defects from hypotheses. If no material findings, say so and state review limits.
 
-<!-- 261130 -->
+<!-- 261205 -->

@@ -1,6 +1,6 @@
 # C# / .NET Tests and Debugging Agent
 
-Read [AGENT.md](../AGENT.md) before applying this specialist.
+Read [AGENTS.md](../AGENTS.md) before applying this specialist.
 
 ## Role and scope
 
@@ -31,4 +31,4 @@ Diagnose failures and create reliable tests. Modify tests when requested and pro
 
 For SDK-style projects, examples are `dotnet test <project> --filter "<expression>"` and `dotnet test <solution>`. Use configured coverage tooling (e.g., `--collect "XPlat Code Coverage"` only if supported); legacy runners may differ. Report pass/fail/skip counts and coverage when available.
 
-<!-- 261130 -->
+<!-- 261205 -->

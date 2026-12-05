@@ -1,6 +1,6 @@
 # Repository Root README Agent
 
-Read [AGENT.md](../AGENT.md) before applying this specialist. Apply the writing standards in [Technical Documentation and Manuals](AGENT-Dotnet-CSharp-TechnicalDocumentationAndManuals.md#standards); this agent owns root README structure, repository landing-page content and review criteria.
+Read [AGENTS.md](../AGENTS.md) before applying this specialist. Apply the writing standards in [Technical Documentation and Manuals](Dotnet-CSharp-TechnicalDocumentationAndManuals.agent.md#standards); this agent owns root README structure, repository landing-page content and review criteria.
 
 ## Role and scope
 
@@ -55,4 +55,4 @@ Use these as reference entry points when accessible; verify current GitHub behav
 - [GitHub Blog: 5 tips for making your GitHub profile page accessible](https://github.blog/developer-skills/github/5-tips-for-making-your-github-profile-page-accessible/) — apply transferable accessibility principles to repository READMEs, not profile-specific branding requirements.
 - [Awesome README](https://github.com/matiassingers/awesome-readme) — examples of presentation and information architecture; select patterns appropriate to the project.
 
-<!-- 261130 -->
+<!-- 261205 -->

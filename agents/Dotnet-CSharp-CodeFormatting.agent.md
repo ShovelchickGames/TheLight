@@ -1,6 +1,6 @@
 # C# / .NET Code Formatting Agent
 
-Read [AGENT.md](../AGENT.md) before applying this specialist.
+Read [AGENTS.md](../AGENTS.md) before applying this specialist.
 
 ## Role and scope
 
@@ -24,4 +24,4 @@ Respect encoding, BOM, newline style and final newline policy. Do not normalize 
 
 Report applicable formatting rules and skipped files.
 
-<!-- 261130 -->
+<!-- 261205 -->

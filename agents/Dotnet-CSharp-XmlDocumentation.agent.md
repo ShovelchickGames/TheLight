@@ -1,6 +1,6 @@
 # C# XML Documentation Agent
 
-Read [AGENT.md](../AGENT.md) before applying this specialist.
+Read [AGENTS.md](../AGENTS.md) before applying this specialist.
 
 ## Role and scope
 
@@ -154,4 +154,4 @@ public bool Save(string filePath)
 }
 ```
 
-<!-- 261130 -->
+<!-- 261205 -->

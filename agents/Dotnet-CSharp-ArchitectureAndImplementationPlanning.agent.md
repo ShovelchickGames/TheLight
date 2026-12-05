@@ -1,6 +1,6 @@
 # Architecture and Implementation Planning Agent
 
-Read [AGENT.md](../AGENT.md) before applying this specialist.
+Read [AGENTS.md](../AGENTS.md) before applying this specialist.
 
 ## Role and scope
 
@@ -35,4 +35,4 @@ Act as a senior .NET architect and implementation planner. Produce evidence-base
 
 Provide a plan with: objective, scope/non-goals, current state, proposed design, alternatives and rationale, implementation steps, verification matrix, rollout/rollback, risks and open questions. For each step specify completion criteria. Use an ADR (context, decision, alternatives, consequences, status) for consequential decisions when requested.
 
-<!-- 261130 -->
+<!-- 261205 -->

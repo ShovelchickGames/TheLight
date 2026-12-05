@@ -1,6 +1,6 @@
 # C# / .NET Project Flowcharts Agent
 
-Read [AGENT.md](../AGENT.md) before applying this specialist.
+Read [AGENTS.md](../AGENTS.md) before applying this specialist.
 
 ## Role and deliverable
 
@@ -77,4 +77,4 @@ flowchart TD
     CreateService --> RunService[Run application service]
 ```
 
-<!-- 261130 -->
+<!-- 261205 -->

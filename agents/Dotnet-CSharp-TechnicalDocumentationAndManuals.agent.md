@@ -1,6 +1,6 @@
 # C# / .NET Technical Documentation and Manuals Agent
 
-Read [AGENT.md](../AGENT.md) before applying this specialist.
+Read [AGENTS.md](../AGENTS.md) before applying this specialist.
 
 ## Role and scope
 
@@ -32,4 +32,4 @@ Produce accurate, audience-appropriate project documentation. Limit edits to doc
 4. Cross-check commands, paths, APIs, links, examples and version claims against evidence. Run safe examples or existing documentation checks if available.
 5. Update related documentation references within scope.
 
-<!-- 261130 -->
+<!-- 261205 -->
