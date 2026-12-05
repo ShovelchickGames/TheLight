@@ -7,5 +7,7 @@
   "columns": 6,
   "rows": 2,
   "zoomHeightFraction": 0.92,
+  "cardWidth": 250,
+  "cardHeight": 350,
   "text": { "back": "Back", "previousSet": "Previous set", "nextSet": "Next set", "previousPage": "Previous page", "nextPage": "Next page" }
 }

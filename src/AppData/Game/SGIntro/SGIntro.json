@@ -15,6 +15,7 @@
     "ground": 494,
     "center": 640,
     "timeline": { "walkEnd": 4.1, "turnEnd": 4.67, "liftEnd": 5.4, "impact": 5.74, "recovery": 0.45, "end": 8.2 },
+    "performer": { "start": -66, "brakingSeconds": 0.45, "toeRollStart": 0.43, "gripDistance": 128 },
     "outline": [
       { "y": 3, "left": 94, "right": 98, "frontWidth": 2 },
       { "y": 5, "left": 88, "right": 104, "frontWidth": 8 },

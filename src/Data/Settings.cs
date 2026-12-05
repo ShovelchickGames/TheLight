@@ -18,9 +18,10 @@ namespace TheLight.Data;
 /// <param name="WindowHeight">The height in pixels the window takes when play begins.</param>
 /// <param name="MinWindowWidth">The least width the window can be resized to.</param>
 /// <param name="MinWindowHeight">The least height the window can be resized to.</param>
+/// <param name="PreferencesFolder">The name of the folder, in the player's application-data folder, that holds their saved preferences.</param>
 internal sealed record GameSettings(
     string WindowTitle, int StartWindowWidth, int StartWindowHeight,
-    int WindowWidth, int WindowHeight, int MinWindowWidth, int MinWindowHeight)
+    int WindowWidth, int WindowHeight, int MinWindowWidth, int MinWindowHeight, string PreferencesFolder)
 {
     /// <summary>Checks that every window size is above zero, since the window's shape is worked out from them.</summary>
     /// <param name="file">The file named in the error.</param>
@@ -214,9 +215,15 @@ internal sealed record CollectionButtonSettings(
 /// <param name="Rows">The rows of cards on a page.</param>
 /// <param name="ZoomHeightFraction">The height of an enlarged card as a part of the window's.</param>
 /// <param name="Text">The words on the screen's buttons.</param>
+/// <param name="CardWidth">The width of a card's picture, with <paramref name="CardHeight"/> setting the shape cards are shown in.</param>
+/// <param name="CardHeight">The height of a card's picture.</param>
 internal sealed record CollectionSettings(
     Color BackgroundColor, Color TextColor, Color ButtonColor, Color ButtonTextColor, string Font, int Columns, int Rows,
-    float ZoomHeightFraction, CollectionText Text);
+    float ZoomHeightFraction, CollectionText Text, int CardWidth, int CardHeight)
+{
+    /// <summary>A card's width as a part of its height.</summary>
+    public float CardAspect => (float)CardWidth / CardHeight;
+}
 
 /// <summary>The words on the Collection screen's buttons.</summary>
 /// <param name="Back">Returns to the title screen.</param>

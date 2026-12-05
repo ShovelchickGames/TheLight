@@ -114,7 +114,8 @@ internal sealed partial class GameBoardScene : IScene
         _data = data;
         _random = random ?? Random.Shared;
         _settings = data.Load<BoardSettings>("GameBoard/GameBoard.json").Validate("GameBoard/GameBoard.json");
-        _preferences = PlayerPreferences.Load(null, Math.Max(0, _settings.Text.Phases.Length - 1));
+        _preferences = PlayerPreferences.Load(
+            PlayerPreferences.PathIn(data.Load<GameSettings>("Game/Game.json").PreferencesFolder), Math.Max(0, _settings.Text.Phases.Length - 1));
         if (_settings.Style.Phases.IconAtlas is { } iconAtlas)
             _phaseIcons = PhaseIconAtlas.Load(device, data, iconAtlas, _settings.Text.Phases.Length);
 

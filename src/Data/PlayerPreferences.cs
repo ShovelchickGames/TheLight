@@ -1,5 +1,5 @@
-// 261204_code
-// 261204_documentation
+// 261205_code
+// 261205_documentation
 
 using System.Text.Json;
 
@@ -25,17 +25,19 @@ internal sealed class PlayerPreferences
     /// </summary>
     public bool[] AutoAdvancePhase { get; private set; } = [];
 
-    /// <summary>The config file the game uses by default.</summary>
-    public static string DefaultPath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TheLight", FileName);
+    /// <summary>Finds the config file in the player's application-data folder.</summary>
+    /// <param name="folder">The folder the game keeps its preferences in, from <c>Game/Game.json</c>.</param>
+    /// <returns>The file's path.</returns>
+    public static string PathIn(string folder) => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), folder, FileName);
 
     /// <summary>Reads the preferences, or starts from the defaults when the file is missing or unreadable.</summary>
-    /// <param name="path">The config file, or null for the default location.</param>
+    /// <param name="path">The config file, such as from <see cref="PathIn"/>.</param>
     /// <param name="triangles">How many triangles the phase strip has.</param>
     /// <returns>The preferences, with exactly <paramref name="triangles"/> triangle settings.</returns>
-    public static PlayerPreferences Load(string? path, int triangles)
+    public static PlayerPreferences Load(string path, int triangles)
     {
-        var preferences = new PlayerPreferences(path ?? DefaultPath);
+        var preferences = new PlayerPreferences(path);
         bool[] stored = [];
         try
         {

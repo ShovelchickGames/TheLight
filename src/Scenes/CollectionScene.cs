@@ -1,5 +1,5 @@
 // 261205_code
-// 261204_documentation
+// 261205_documentation
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -15,8 +15,6 @@ namespace TheLight.Scenes;
 internal sealed class CollectionScene : IScene
 {
     // Cards are laid out in the frame's own proportions.
-    private const float CardAspect = 250f / 350f;
-
     private readonly GraphicsDevice _device;
     private readonly Func<IScene> _back;
     private readonly CollectionSettings _settings;
@@ -104,8 +102,8 @@ internal sealed class CollectionScene : IScene
         int gap = (int)(unit * 0.02f);
         int columns = Math.Max(1, _settings.Columns), rows = Math.Max(1, _settings.Rows);
         float height = Math.Min((bottom - top - gap * (rows - 1)) / (float)rows,
-            (view.Width - 2 * margin - gap * (columns - 1)) / (float)columns / CardAspect);
-        int cardHeight = (int)height, cardWidth = (int)(height * CardAspect);
+            (view.Width - 2 * margin - gap * (columns - 1)) / (float)columns / _settings.CardAspect);
+        int cardHeight = (int)height, cardWidth = (int)(height * _settings.CardAspect);
         int left = (view.Width - (cardWidth * columns + gap * (columns - 1))) / 2;
         int gridTop = top + (bottom - top - (cardHeight * rows + gap * (rows - 1))) / 2;
         Rectangle[] cards = new Rectangle[columns * rows];
@@ -122,7 +120,7 @@ internal sealed class CollectionScene : IScene
     {
         Viewport view = _device.Viewport;
         int height = (int)(view.Height * _settings.ZoomHeightFraction);
-        int width = (int)(height * CardAspect);
+        int width = (int)(height * _settings.CardAspect);
         return new Rectangle((view.Width - width) / 2, (view.Height - height) / 2, width, height);
     }
 

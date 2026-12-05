@@ -1,5 +1,5 @@
-// 261130_code
-// 261130_documentation
+// 261205_code
+// 261205_documentation
 
 using Microsoft.Xna.Framework;
 
@@ -17,6 +17,7 @@ namespace ShovelchickGames.Startup;
 /// <param name="Ground">The height of the ground.</param>
 /// <param name="Center">The horizontal position where the figure comes to rest.</param>
 /// <param name="Timeline">When each part happens.</param>
+/// <param name="Performer">How the walking figure moves.</param>
 /// <param name="Outline">The body's shape, from the top down.</param>
 internal sealed record ShovelchickIntroSettings(
     string WordmarkText,
@@ -30,6 +31,7 @@ internal sealed record ShovelchickIntroSettings(
     float Ground,
     float Center,
     ShovelchickTimeline Timeline,
+    ShovelchickPerformer Performer,
     ShovelchickOutlinePoint[] Outline);
 
 /// <summary>When each part of the ident finishes, in seconds from its start.</summary>
@@ -48,3 +50,10 @@ internal sealed record ShovelchickTimeline(
 /// <param name="Right">The right edge in the side view.</param>
 /// <param name="FrontWidth">Half the width in the front view.</param>
 internal sealed record ShovelchickOutlinePoint(float Y, float Left, float Right, float FrontWidth);
+
+/// <summary>Distances and times that shape the figure's walk and its shovel. Sizes and positions are canvas pixels.</summary>
+/// <param name="Start">Where the figure starts, left of the canvas.</param>
+/// <param name="BrakingSeconds">How long before the walk ends the figure slows to a stop.</param>
+/// <param name="ToeRollStart">How far through a step, as a part of 1, the foot starts rolling onto its toe.</param>
+/// <param name="GripDistance">How far from the tip of the shovel the figure holds it.</param>
+internal sealed record ShovelchickPerformer(float Start, float BrakingSeconds, float ToeRollStart, float GripDistance);

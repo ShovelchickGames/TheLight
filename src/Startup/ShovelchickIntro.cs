@@ -1,5 +1,5 @@
-// 261130_code
-// 261130_documentation
+// 261205_code
+// 261205_documentation
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -128,9 +128,9 @@ internal sealed class ShovelchickIntro : IDisposable
     /// <summary>Adds the walking, turning and striking figure and the shovel for the current time.</summary>
     private void DrawPerformer()
     {
-        const float start = -66;
+        float start = _settings.Performer.Start;
         float strideLength = (Center - start) / 8;
-        const float brakingTime = .45f;
+        float brakingTime = _settings.Performer.BrakingSeconds;
         float turnStart = MathHelper.Lerp(WalkEnd, TurnEnd, .56f);
         // Hold each walking and turning pose across several screen frames.
         (float cue, float posesPerSecond) = _time switch
@@ -208,8 +208,8 @@ internal sealed class ShovelchickIntro : IDisposable
             float liftArc = MathF.Sin(MathF.PI * liftPhase);
             float clearance = (dragging ? 5 : 23) * liftArc * liftArc;
             float heelRoll = MathHelper.SmoothStep(-.26f, 0, phase / .14f);
-            const float rollStart = .43f;
-            float toeRoll = MathHelper.SmoothStep(0, .43f, (phase - rollStart) / (toeOff - rollStart));
+            float rollStart = _settings.Performer.ToeRollStart;
+            float toeRoll = MathHelper.SmoothStep(0, rollStart, (phase - rollStart) / (toeOff - rollStart));
             float pitch = phase < toeOff
                 ? heelRoll + toeRoll
                 : MathHelper.SmoothStep(.43f, -.26f, swing);
@@ -230,7 +230,7 @@ internal sealed class ShovelchickIntro : IDisposable
         DrawLeg(At(5 + 8 * turn + hipStride, hipHeight - hipRock),
             Foot(0, 16, 17, -6, dragging: false), turn, brace, 1);
 
-        const float gripDistance = 128;
+        float gripDistance = _settings.Performer.GripDistance;
         float carryTilt = MathHelper.Lerp(.68f, .74f, turn) + MathF.Sin(2 * cadence - .6f) * .025f * moving;
         float tilt = MathHelper.Lerp(carryTilt, 2.88f, lift);
         tilt = MathHelper.Lerp(tilt, .13f, strike);
