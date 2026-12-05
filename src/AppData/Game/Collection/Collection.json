@@ -6,5 +6,6 @@
   "font": "Game/Fonts/DisplayFont.json",
   "columns": 6,
   "rows": 2,
-  "zoomHeightFraction": 0.92
+  "zoomHeightFraction": 0.92,
+  "text": { "back": "Back", "previousSet": "Previous set", "nextSet": "Next set", "previousPage": "Previous page", "nextPage": "Next page" }
 }

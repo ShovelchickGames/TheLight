@@ -213,9 +213,18 @@ internal sealed record CollectionButtonSettings(
 /// <param name="Columns">The cards in a row of a page.</param>
 /// <param name="Rows">The rows of cards on a page.</param>
 /// <param name="ZoomHeightFraction">The height of an enlarged card as a part of the window's.</param>
+/// <param name="Text">The words on the screen's buttons.</param>
 internal sealed record CollectionSettings(
     Color BackgroundColor, Color TextColor, Color ButtonColor, Color ButtonTextColor, string Font, int Columns, int Rows,
-    float ZoomHeightFraction);
+    float ZoomHeightFraction, CollectionText Text);
+
+/// <summary>The words on the Collection screen's buttons.</summary>
+/// <param name="Back">Returns to the title screen.</param>
+/// <param name="PreviousSet">Shows the set before this one.</param>
+/// <param name="NextSet">Shows the set after this one.</param>
+/// <param name="PreviousPage">Shows the page before this one.</param>
+/// <param name="NextPage">Shows the page after this one.</param>
+internal sealed record CollectionText(string Back, string PreviousSet, string NextSet, string PreviousPage, string NextPage);
 
 /// <summary>The screens of the game.</summary>
 internal enum SceneId
@@ -513,8 +522,18 @@ internal sealed record TooltipStyle(int TextSize, int Padding, int CornerRadius,
 /// <param name="InactiveOpacityFraction">How strong the names of the phases that are not current are.</param>
 /// <param name="PromptTextSize">The size of the words asking the player to discard, above their hand.</param>
 /// <param name="IconAtlas">Optional horizontal strip of square icons in phase order.</param>
+/// <param name="IconFillFraction">How much of the room between the dividing line and the slots below it the icons fill.</param>
+/// <param name="SlotClearance">The space kept between the icons and the row of slots below them, in design pixels.</param>
+/// <param name="SeparatorWidth">The width of the triangle between two phases, in design pixels.</param>
+/// <param name="SeparatorEdgeDistance">The distance between the edge pixels either side of a triangle; the pixels between are empty.</param>
+/// <param name="SeparatorClickHeight">The height of the area that toggles a phase's automatic advance, in design pixels.</param>
+/// <param name="LightThickness">The size of each point of the gold trail round the current phase's icon, in design pixels.</param>
+/// <param name="LightSpeed">How fast the trail runs along the icon's edge, in pixels of the icon per second.</param>
+/// <param name="LightTrailLength">The most points in the trail.</param>
 internal sealed record TurnPhaseStyle(int TextSize, int Gap, float InactiveOpacityFraction, int PromptTextSize,
-    string? IconAtlas = null);
+    string? IconAtlas = null, float IconFillFraction = .675f, int SlotClearance = 10, int SeparatorWidth = 9,
+    int SeparatorEdgeDistance = 15, int SeparatorClickHeight = 24, float LightThickness = 2, float LightSpeed = 38,
+    int LightTrailLength = 12);
 
 /// <summary>A soft light around a card or slot.</summary>
 /// <param name="Size">How far it spreads, in design pixels.</param>
@@ -819,8 +838,10 @@ internal sealed record StackStyle(int CardWidth, int CardHeight, int Step);
 /// <param name="BorderWidth">The border thickness in design pixels.</param>
 /// <param name="CornerRadius">The corner radius in design pixels.</param>
 /// <param name="OrbitThickness">The thickness, in design pixels, of the light that circles the button when the turn can be ended.</param>
+/// <param name="OrbitSegments">How many points make up the light's fading tail.</param>
+/// <param name="OrbitSecondsPerLap">How long the light takes to go once round the button.</param>
 internal sealed record EndTurnStyle(int TextSize, int BorderWidth, int CornerRadius = 4,
-    float OrbitThickness = 1);
+    float OrbitThickness = 1, int OrbitSegments = 18, float OrbitSecondsPerLap = 2.2f);
 
 /// <summary>The end of game overlay.</summary>
 /// <param name="OverlayOpacityFraction">How strongly the board is shaded.</param>
@@ -847,6 +868,9 @@ internal sealed record ResultStyle(
 /// <param name="Shadow">Under a card being dragged.</param>
 /// <param name="Bars">The surround: what shows round the board where the window is of another shape and no surround image is set.</param>
 /// <param name="ZoomGlow">The glow round an enlarged card.</param>
+/// <param name="DisabledInk">The border and words of a button that cannot be used now.</param>
+/// <param name="MovesLeftInk">The border and words of End Turn while the player could still cast a card.</param>
+/// <param name="PhaseTriangleOff">A triangle between two phases whose automatic advance is off.</param>
 internal sealed record BoardColors(
     Color Background,
     Color OpponentHalf,
@@ -863,7 +887,10 @@ internal sealed record BoardColors(
     Color OverlayText,
     Color Shadow,
     Color Bars,
-    Color ZoomGlow);
+    Color ZoomGlow,
+    Color DisabledInk,
+    Color MovesLeftInk,
+    Color PhaseTriangleOff);
 
 /// <summary>The colours of cards.</summary>
 /// <param name="Face">A card's face.</param>

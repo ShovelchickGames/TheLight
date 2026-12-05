@@ -54,7 +54,7 @@ internal sealed partial class GameBoardScene
         TurnPhaseStyle style = Style.Phases;
         BoardColors colors = _settings.Colors;
         (float left, _) = PhaseStrip();
-        float separatorScale = (float)PhaseSeparatorWidth / _arrowImage.Height;
+        float separatorScale = (float)Style.Phases.SeparatorWidth / _arrowImage.Height;
         var separatorOrigin = new Vector2(_arrowImage.Width / 2f, _arrowImage.Height / 2f);
         (string Words, TurnPhase? Phase)[] phases = PhaseNames();
         int middleY = SplitY();
@@ -88,7 +88,7 @@ internal sealed partial class GameBoardScene
             {
                 var separatorCenter = new Vector2(left + PhaseSpacing() / 2f, middleY);
                 _sprites.Draw(_arrowImage, separatorCenter,
-                    null, AutoAdvancePhase[i] ? Color.White : Color.Gray, MathHelper.PiOver2, separatorOrigin,
+                    null, AutoAdvancePhase[i] ? Color.White : colors.PhaseTriangleOff, MathHelper.PiOver2, separatorOrigin,
                     separatorScale, SpriteEffects.None, 0);
                 left += PhaseSpacing();
             }
@@ -112,12 +112,11 @@ internal sealed partial class GameBoardScene
         if (contour.Length == 0)
             return;
 
-        const float thickness = 2;
-        const float speed = 38;
+        TurnPhaseStyle style = Style.Phases;
         var scale = new Vector2((float)bounds.Width / source.Width, (float)bounds.Height / source.Height);
         float step = 1 / Math.Max(scale.X, scale.Y);
-        float head = _clock * speed * step;
-        int length = Math.Min(12, Math.Max(1, (int)(contour.Length / (2 * step))));
+        float head = _clock * style.LightSpeed * step;
+        int length = Math.Min(style.LightTrailLength, Math.Max(1, (int)(contour.Length / (2 * step))));
         for (int trail = length - 1; trail >= 0; trail--)
         {
             float distance = head - trail * step;
@@ -127,7 +126,7 @@ internal sealed partial class GameBoardScene
                 contour[(index + 1) % contour.Length].ToVector2(), distance - index);
             Color gold = _settings.Colors.Glow * (1 - trail / (float)length);
             _sprites.Draw(_pixel, bounds.Location.ToVector2() + point * scale, null, gold, 0,
-                new Vector2(.5f), thickness, SpriteEffects.None, 0);
+                new Vector2(.5f), style.LightThickness, SpriteEffects.None, 0);
         }
     }
 
@@ -135,18 +134,12 @@ internal sealed partial class GameBoardScene
     private (string Words, TurnPhase? Phase)[] PhaseNames() => _phaseNames ??= [.. _settings.Text.Phases.Select(
         name => (name.Label, StateOf(name)))];
 
-    /// <summary>The space kept between the phase icons and the row of slots below them.</summary>
-    private const int PhaseSlotClearance = 10;
-
-    /// <summary>How much of the room between the dividing line and the slots, below it, the icons fill.</summary>
-    private const float PhaseIconFillFraction = .75f * .90f;
-
     /// <summary>The height of every phase icon, which is the same on both sides of the dividing line.</summary>
     /// <returns>The height in design pixels.</returns>
     private int PhaseIconHeight()
     {
-        int halfHeight = Math.Max(0, PlayerSlotsTop() - SplitY() - PhaseSlotClearance);
-        return 2 * (int)MathF.Round(halfHeight * PhaseIconFillFraction);
+        int halfHeight = Math.Max(0, PlayerSlotsTop() - SplitY() - Style.Phases.SlotClearance);
+        return 2 * (int)MathF.Round(halfHeight * Style.Phases.IconFillFraction);
     }
 
     /// <summary>The width a phase takes in the strip: its icon's, kept in proportion, or its label's.</summary>
@@ -161,23 +154,14 @@ internal sealed partial class GameBoardScene
         return Math.Max(1, MathF.Round(PhaseIconHeight() * (float)source.Width / source.Height));
     }
 
-    /// <summary>The width of the triangle drawn between two phases.</summary>
-    private const int PhaseSeparatorWidth = 9;
-
-    /// <summary>The distance between the two edge pixels either side of a triangle, which leaves 14 empty columns.</summary>
-    private const int PhaseSeparatorEdgeDistance = 15;
-
-    /// <summary>The height of the area that toggles a phase's automatic advance, round its triangle.</summary>
-    private const int PhaseSeparatorClickHeight = 24;
-
     /// <summary>The room a triangle between two phases takes, with the space either side of it.</summary>
-    private static int PhaseSpacing() => 2 * (PhaseSeparatorEdgeDistance - 1) + PhaseSeparatorWidth;
+    private int PhaseSpacing() => 2 * (Style.Phases.SeparatorEdgeDistance - 1) + Style.Phases.SeparatorWidth;
 
     /// <summary>The area that toggles a phase's automatic advance, round the triangle after it.</summary>
     /// <param name="left">The left edge of the room the triangle takes.</param>
     /// <returns>The area in design pixels.</returns>
     private Rectangle PhaseSeparatorBox(float left) =>
-        new((int)MathF.Round(left), SplitY() - PhaseSeparatorClickHeight / 2, PhaseSpacing(), PhaseSeparatorClickHeight);
+        new((int)MathF.Round(left), SplitY() - Style.Phases.SeparatorClickHeight / 2, PhaseSpacing(), Style.Phases.SeparatorClickHeight);
 
     /// <summary>Where the strip of phases starts, centred across the slots, and how long it is.</summary>
     /// <returns>The left edge and the length in design pixels.</returns>

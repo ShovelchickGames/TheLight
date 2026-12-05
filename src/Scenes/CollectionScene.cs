@@ -193,11 +193,11 @@ internal sealed class CollectionScene : IScene
         _device.Clear(_settings.BackgroundColor);
         _sprites.Begin(samplerState: SamplerState.LinearClamp);
 
-        DrawButton(layout.Back, "Back", layout.TextSize);
-        DrawButton(layout.PreviousSet, "Previous set", layout.TextSize);
-        DrawButton(layout.NextSet, "Next set", layout.TextSize);
-        DrawButton(layout.PreviousPage, "Previous page", layout.TextSize, enabled: _page > 0);
-        DrawButton(layout.NextPage, "Next page", layout.TextSize, enabled: _page < Pages - 1);
+        DrawButton(layout.Back, _settings.Text.Back, layout.TextSize);
+        DrawButton(layout.PreviousSet, _settings.Text.PreviousSet, layout.TextSize);
+        DrawButton(layout.NextSet, _settings.Text.NextSet, layout.TextSize);
+        DrawButton(layout.PreviousPage, _settings.Text.PreviousPage, layout.TextSize, enabled: _page > 0);
+        DrawButton(layout.NextPage, _settings.Text.NextPage, layout.TextSize, enabled: _page < Pages - 1);
         _font.DrawMiddle(_sprites, Set.Name, new Vector2(view.Width / 2f, layout.HeaderMiddle), layout.TextSize * 1.4f,
             _settings.TextColor, layout.PreviousSet.Width * 1.2f);
         _font.DrawMiddle(_sprites, $"Page {_page + 1} of {Pages} - {Set.Cards.Length} cards",

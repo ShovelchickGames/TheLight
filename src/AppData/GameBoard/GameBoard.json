@@ -36,7 +36,10 @@
     "overlayText": "#FFFFFF",
     "shadow": "#000000",
     "bars": "#101A1D",
-    "zoomGlow": "#FFFFFF"
+    "zoomGlow": "#FFFFFF",
+    "disabledInk": "#606060",
+    "movesLeftInk": "#C0C0C0",
+    "phaseTriangleOff": "#808080"
   },
   "layout": {
     "slotWidth": 171,
@@ -140,7 +143,7 @@
     "tooltip": { "textSize": 15, "padding": 8, "cornerRadius": 4, "maxWidth": 230, "delaySeconds": 0.4, "pointerGap": 16, "fill": "#101A1D", "border": "#8FB3B8", "textColor": "#F0EADB" },
     "drawFlight": { "seconds": 0.8, "startScale": 0.3, "staggerSeconds": 0.2, "halfTurns": 3, "tumbleDegrees": 35, "tiltFraction": 0.2, "backColor": "#2A4A52", "backEdge": "#F0EADB", "backPattern": "#8FB3B8" },
     "stack": { "cardWidth": 110, "cardHeight": 154, "step": 50 },
-    "endTurn": { "textSize": 15, "borderWidth": 1, "orbitThickness": 4 },
+    "endTurn": { "textSize": 15, "borderWidth": 1, "orbitThickness": 4, "orbitSegments": 18, "orbitSecondsPerLap": 2.2 },
     "float": {
       "liftSeconds": 0.15,
       "scale": 1.08,
@@ -151,7 +154,9 @@
       "shadowSpread": 10,
       "shadowOpacityFraction": 0.6
     },
-    "phases": { "textSize": 18, "gap": 12, "inactiveOpacityFraction": 0.65, "promptTextSize": 20, "iconAtlas": "GameBoard/PhaseIcons.png" },
+    "phases": { "textSize": 18, "gap": 12, "inactiveOpacityFraction": 0.65, "promptTextSize": 20, "iconAtlas": "GameBoard/PhaseIcons.png",
+      "iconFillFraction": 0.675, "slotClearance": 10, "separatorWidth": 9, "separatorEdgeDistance": 15, "separatorClickHeight": 24,
+      "lightThickness": 2, "lightSpeed": 38, "lightTrailLength": 12 },
     "lifeChange": { "fadeInSeconds": 0.5, "holdSeconds": 2, "fadeOutSeconds": 0.5, "textSize": 22, "gap": 8, "lossColor": "#E5484D", "gainColor": "#3DAE5C", "flashSeconds": 0.3, "minFlashSeconds": 0.2, "maxFlashSeconds": 3 },
     "result": { "overlayOpacityFraction": 0.75, "titleTextSize": 72, "titleRise": 80, "reasonTextSize": 24 },
     "glow": { "size": 9, "opacityFraction": 0.55, "lineWidth": 1 },

@@ -11,11 +11,6 @@ namespace TheLight.Scenes;
 /// <summary>The End Turn, Next Phase, sort and play again buttons.</summary>
 internal sealed partial class GameBoardScene
 {
-    /// <summary>The colour of a button that cannot be used now.</summary>
-    private static readonly Color DisabledInk = new(96, 96, 96);
-
-    /// <summary>The colour of the End Turn button while the player could still cast a card.</summary>
-    private static readonly Color MovesLeftInk = new(192, 192, 192);
 
     /// <summary>The End Turn button, just after the strip of phases, on the line between the two sides.</summary>
     /// <returns>Where the button is, in design pixels.</returns>
@@ -84,7 +79,7 @@ internal sealed partial class GameBoardScene
     {
         Rectangle box = NextPhaseBox();
         EndTurnStyle style = Style.EndTurn;
-        Color ink = CanAdvancePhase ? Color.White : DisabledInk;
+        Color ink = CanAdvancePhase ? Color.White : _settings.Colors.DisabledInk;
         _rounded.Outline(_sprites, box, style.CornerRadius, style.BorderWidth, ink);
         Text(_settings.Text.NextPhase, box.Center.ToVector2(), style.TextSize, ink, box.Width - 10);
     }
@@ -118,8 +113,8 @@ internal sealed partial class GameBoardScene
         Rectangle box = EndTurnBox();
         bool canEnd = CanEndTurn;
         Color ink = canEnd
-            ? (HasMoves ? MovesLeftInk : Color.White)
-            : DisabledInk;
+            ? (HasMoves ? _settings.Colors.MovesLeftInk : Color.White)
+            : _settings.Colors.DisabledInk;
 
         int radius = Math.Clamp(Math.Max(style.CornerRadius, style.BorderWidth), 0, Math.Min(box.Width, box.Height) / 2);
         if (canEnd)
@@ -131,8 +126,8 @@ internal sealed partial class GameBoardScene
         if (!canEnd)
             return;
 
-        const int segments = 18;
-        const float secondsPerLap = 2.2f;
+        int segments = style.OrbitSegments;
+        float secondsPerLap = style.OrbitSecondsPerLap;
         float head = _clock / secondsPerLap;
         for (int i = 0; i < segments; i++)
         {
