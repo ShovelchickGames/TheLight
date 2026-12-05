@@ -19,11 +19,26 @@ internal enum VoiceWaveform
     Sawtooth,
 }
 
+/// <summary>How a voice turns words into sound.</summary>
+internal enum VoiceEngine
+{
+    /// <summary>Babble: each letter is one short sound and the words cannot be made out (see <see cref="BabbleSynthesizer"/>).</summary>
+    Babble,
+
+    /// <summary>Robotic formant speech: the words are turned into speech sounds and spoken in a flat, retro synthesizer voice that can be understood (see <see cref="FormantSynthesizer"/>).</summary>
+    Formant,
+}
+
 /// <summary>
-/// How one speaker sounds when its words are babbled: each letter of a line becomes a short sound with a pitch,
-/// a vowel colour and a length drawn from these numbers (see <see cref="BabbleSynthesizer"/>). The profiles are in
-/// <c>AppData/Game/Voices.json</c>.
+/// How one speaker sounds: the numbers that shape its voice, whichever <see cref="VoiceEngine"/> it speaks with. The
+/// profiles are in <c>AppData/Game/Voices.json</c>.
 /// </summary>
+/// <remarks>
+/// Both engines use the pitch, the wave, the timing, the breath, the volume and the seed. Babble also uses the pitch
+/// variance (how far each letter's pitch strays), the vowel strength and the glide (how far a letter bends). Formant
+/// speech uses the variance as how far each word's pitch differs from the middle, the glide as how far a question
+/// rises, <see cref="SyllableSeconds"/> as the length of a speech sound, and ignores the vowel strength.
+/// </remarks>
 /// <param name="BasePitchHertz">The middle pitch of the voice, in hertz. A low growl is near 90, a child's voice near 400.</param>
 /// <param name="PitchVariance">How far a letter's pitch may stray from the middle, as a part of it (0.25 is a quarter up or down). 0 is a monotone.</param>
 /// <param name="Waveform">The wave the voice is built from.</param>
@@ -34,7 +49,9 @@ internal enum VoiceWaveform
 /// <param name="NoiseFraction">How much breath is mixed in, from 0 to 1. Consonants get this much more again, so higher sounds hoarse or whispery.</param>
 /// <param name="Glide">How far the pitch bends within a letter, as a part of the pitch. Each letter bends up or down, so higher sounds more sing-song.</param>
 /// <param name="Volume">How loud this voice is, from 0 to 1, before the overall volume in <see cref="VoiceSettings"/>.</param>
-/// <param name="Seed">Changes which letter gets which pitch without changing the rest, so two voices with the same numbers do not sound the same.</param>
+/// <param name="Seed">Changes which letter (or word) gets which pitch without changing the rest, so two voices with the same numbers do not sound the same.</param>
+/// <param name="Engine">How the voice turns words into sound. Babble if left out.</param>
+/// <param name="FormantScale">For formant speech, the size of the voice's throat: 1 is average, below 1 is a bigger, deeper robot and above 1 a smaller, squeakier one. Ignored by babble.</param>
 internal sealed record VoiceProfile(
     float BasePitchHertz,
     float PitchVariance,
@@ -46,7 +63,9 @@ internal sealed record VoiceProfile(
     float NoiseFraction,
     float Glide,
     float Volume,
-    int Seed = 0)
+    int Seed = 0,
+    VoiceEngine Engine = VoiceEngine.Babble,
+    float FormantScale = 1)
 {
     /// <summary>Checks that every number is in the range the synthesizer can use.</summary>
     /// <param name="name">The voice's name in the file, used in the error message.</param>
@@ -70,6 +89,7 @@ internal sealed record VoiceProfile(
         Check(NoiseFraction is >= 0 and <= 1, nameof(NoiseFraction), "0 to 1");
         Check(Glide is >= 0 and <= 1, nameof(Glide), "0 to 1");
         Check(Volume is >= 0 and <= 1, nameof(Volume), "0 to 1");
+        Check(FormantScale is >= 0.5f and <= 2, nameof(FormantScale), "0.5 to 2");
         return this;
     }
 }

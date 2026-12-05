@@ -1,6 +1,8 @@
 // 261205_code
 // 261205_documentation
 
+using static TheLight.Audio.SynthesisMath;
+
 namespace TheLight.Audio;
 
 /// <summary>
@@ -153,7 +155,7 @@ internal static class BabbleSynthesizer
             float wave = Wave(voice.Waveform, phase);
             float vowel = FormantMakeUp * (one.Next(wave) + two.Next(wave));
             noise = NextNoise(noise);
-            float breath = ((noise >> 8) / 8388608f) - 1;
+            float breath = NoiseFrom(noise);
             float mixed = (1 - voice.VowelStrength) * wave + voice.VowelStrength * vowel;
             float sample = MathF.Tanh(mixed + noiseAmount * breath) * Envelope(t) * level;
             destination[i] = (short)MathF.Round(sample * short.MaxValue);
@@ -170,18 +172,6 @@ internal static class BabbleSynthesizer
             return 1;
         return edge * edge * (3 - 2 * edge);
     }
-
-    /// <summary>One cycle of a wave.</summary>
-    /// <param name="waveform">The shape.</param>
-    /// <param name="phase">How far through the cycle, from 0 up to but not including 1.</param>
-    /// <returns>The wave's height, from -1 to 1 (less for the square wave, which is loud for its height).</returns>
-    private static float Wave(VoiceWaveform waveform, float phase) => waveform switch
-    {
-        VoiceWaveform.Sine => MathF.Sin(2 * MathF.PI * phase),
-        VoiceWaveform.Triangle => 4 * MathF.Abs(phase - 0.5f) - 1,
-        VoiceWaveform.Square => phase < 0.5f ? 0.6f : -0.6f,
-        _ => 2 * phase - 1,
-    };
 
     /// <summary>The two main resonances of the sound of a letter.</summary>
     /// <param name="letter">The letter or digit.</param>
@@ -202,68 +192,4 @@ internal static class BabbleSynthesizer
         };
     }
 
-    /// <summary>Turns 16 pseudo-random bits into a number from -1 to 1.</summary>
-    /// <param name="bits">The bits, 0 to 65535.</param>
-    /// <returns>The number.</returns>
-    private static float UnitFrom(uint bits) => bits / 32767.5f - 1;
-
-    /// <summary>Mixes a voice's seed, a letter's place and the letter into pseudo-random bits.</summary>
-    /// <param name="seed">The voice's seed.</param>
-    /// <param name="index">The letter's place in the text.</param>
-    /// <param name="letter">The letter.</param>
-    /// <returns>32 bits that look random but are always the same for the same arguments.</returns>
-    private static uint Hash(int seed, int index, char letter)
-    {
-        uint x = (uint)seed * 0x9E3779B1u ^ (uint)index * 0x85EBCA6Bu ^ letter * 0xC2B2AE35u;
-        x ^= x >> 15;
-        x *= 0x2C1B3C6Du;
-        x ^= x >> 12;
-        x *= 0x297A2D39u;
-        x ^= x >> 15;
-        return x;
-    }
-
-    /// <summary>Steps a xorshift random sequence.</summary>
-    /// <param name="state">The sequence's state, which is never 0.</param>
-    /// <returns>The next state.</returns>
-    private static uint NextNoise(uint state)
-    {
-        state ^= state << 13;
-        state ^= state >> 17;
-        state ^= state << 5;
-        return state;
-    }
-
-    /// <summary>A filter that rings at one pitch, so that a wave through it takes on a vowel's colour.</summary>
-    private struct Resonator
-    {
-        private readonly float _gain;
-        private readonly float _first;
-        private readonly float _second;
-        private float _previous;
-        private float _beforePrevious;
-
-        /// <summary>Tunes the filter.</summary>
-        /// <param name="hertz">The pitch it rings at.</param>
-        /// <param name="bandwidth">How wide the pitches are that it lets through, in hertz.</param>
-        /// <param name="sampleRate">Samples a second.</param>
-        public Resonator(float hertz, float bandwidth, int sampleRate)
-        {
-            float radius = MathF.Exp(-MathF.PI * bandwidth / sampleRate);
-            _gain = 1 - radius;
-            _first = 2 * radius * MathF.Cos(2 * MathF.PI * hertz / sampleRate);
-            _second = -radius * radius;
-        }
-
-        /// <summary>Passes one sample through the filter.</summary>
-        /// <param name="input">The sample.</param>
-        /// <returns>The filtered sample.</returns>
-        public float Next(float input)
-        {
-            float output = _gain * input + _first * _previous + _second * _beforePrevious;
-            _beforePrevious = _previous;
-            _previous = output;
-            return output;
-        }
-    }
 }

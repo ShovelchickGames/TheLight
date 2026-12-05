@@ -17,10 +17,12 @@
       "seed": 1
     },
     "Zombie": {
+      "engine": "Formant",
+      "formantScale": 0.85,
       "basePitchHertz": 95,
-      "pitchVariance": 0.3,
+      "pitchVariance": 0.1,
       "waveform": "Sawtooth",
-      "syllableSeconds": 0.13,
+      "syllableSeconds": 0.11,
       "wordGapSeconds": 0.18,
       "sentenceGapSeconds": 0.4,
       "vowelStrength": 0.85,

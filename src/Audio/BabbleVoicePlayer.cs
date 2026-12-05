@@ -7,7 +7,7 @@ using Microsoft.Xna.Framework.Audio;
 namespace TheLight.Audio;
 
 /// <summary>
-/// Plays babble (see <see cref="BabbleSynthesizer"/>) through one streaming sound. A new line cuts off the old one, so
+/// Plays a line of speech, babble or robotic formant speech by the voice (see <see cref="VoiceSynthesizer"/>), through one streaming sound. A new line cuts off the old one, so
 /// a speaker never talks over themselves. Its one buffer only grows, so after the longest line has been said once, saying
 /// more allocates nothing; the work is done when a line starts, never every frame.
 /// </summary>
@@ -40,7 +40,7 @@ internal sealed class BabbleVoicePlayer : IDisposable
     /// <param name="voice">The voice that says them.</param>
     /// <returns>The time in seconds.</returns>
     public float SecondsFor(string text, VoiceProfile voice) =>
-        (float)BabbleSynthesizer.SampleCount(text, voice, _sampleRate) / _sampleRate;
+        (float)VoiceSynthesizer.SampleCount(text, voice, _sampleRate) / _sampleRate;
 
     /// <summary>Starts saying a line, cutting off any line still sounding.</summary>
     /// <param name="text">The words.</param>
@@ -50,13 +50,13 @@ internal sealed class BabbleVoicePlayer : IDisposable
         if (_sound is null)
             return;
 
-        int samples = BabbleSynthesizer.SampleCount(text, voice, _sampleRate);
+        int samples = VoiceSynthesizer.SampleCount(text, voice, _sampleRate);
         if (samples == 0)
             return;
 
         if (_bytes.Length < samples * sizeof(short))
             _bytes = new byte[samples * sizeof(short)];
-        BabbleSynthesizer.Render(text, voice, _sampleRate, _volume, MemoryMarshal.Cast<byte, short>(_bytes.AsSpan()));
+        VoiceSynthesizer.Render(text, voice, _sampleRate, _volume, MemoryMarshal.Cast<byte, short>(_bytes.AsSpan()));
         _sound.Stop();
         _sound.SubmitBuffer(_bytes, 0, samples * sizeof(short));
         _sound.Play();
