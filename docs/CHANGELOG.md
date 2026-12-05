@@ -1,7 +1,10 @@
-# %GameName%: Changelog
+# TheLight: Changelog
 
-## Version X.Y.Z.z (YYYY-MM-DD)
+## Version 0.1.0.0 (2026-12-05)
 
-> Please see the [release notes](rn/rnX.Y.md) for more details.
+> Project setup. No release notes yet; see [making-of chapter 001](making-of/001-setup.md).
+
+- Started from *Queen of the Darkness* 1.0.0.0: engine, card sets, keywords, combat, Collection screen and the Shovelchick Games → Powered by Dungine intro.
+- The game is named TheLight (project, namespace, window title, title screen).
 
 ---

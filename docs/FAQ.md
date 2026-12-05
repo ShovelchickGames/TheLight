@@ -1,1 +1,1 @@
-# %GameName%: Frequently Asked Questions
+# TheLight: Frequently Asked Questions

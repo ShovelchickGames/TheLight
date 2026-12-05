@@ -1,1 +1,1 @@
-# %GameName%: Version X.Y release notes
+# TheLight: Version X.Y release notes

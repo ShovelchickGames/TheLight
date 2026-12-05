@@ -1,1 +1,1 @@
-# %GameName%: Notices
+# TheLight: Notices

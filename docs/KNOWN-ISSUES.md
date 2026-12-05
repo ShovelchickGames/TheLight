@@ -1,1 +1,1 @@
-# %GameName%: Known issues
+# TheLight: Known issues

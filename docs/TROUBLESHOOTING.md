@@ -1,1 +1,1 @@
-# %GameName%: Troubleshooting
+# TheLight: Troubleshooting

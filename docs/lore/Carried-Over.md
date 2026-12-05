@@ -1,0 +1,21 @@
+<!-- 261205_code -->
+<!-- 261205_documentation -->
+
+# Carried over from Queen of the Darkness
+
+What *TheLight* starts with. Entries are marked **Canon**, **Proposed** or **Open**; only what the owner has said is Canon.
+
+| Item | Status |
+| --- | --- |
+| *TheLight* is game 7 in the series, built on *Queen of the Darkness* (game 6, v1.0.0.0) | Canon (owner, 2026-12-05) |
+| *Queen of the Darkness*'s notes named *TheMonk* as the next game; the owner started *TheLight* instead | Canon (owner's choice); whether *TheMonk* follows is Open |
+| The Everwoven are the main characters of Vielloom | Canon |
+| The game spans many genres | Canon (owner, 2026-12-05) |
+| The twelve keywords (Formation, Quickstrike, Doublestrike, Aerial, Ward, Overrun, Revive, Alert, Guardian, Intercept, Swift, Lifedrain), names, rules and reminder texts unchanged | Canon |
+| Magic-style combat, the Collection screen, the Shovelchick Games → Powered by Dungine intro | Canon (kept) |
+| Card sets in `AppData/Set/` (Unlimited, Alpha, Beta, The Rogue, The Dragon) and rarities, card types and six colours | Carried over unchanged |
+| The `Everwoven/` data (including Dronningen as the player), the Zombies, Rats and Bats opponents, and `Mob-Colors.md` | Carried over as placeholders; whether they stay is Open |
+| TheLight's own story, player character, opponents and mechanics | Open |
+| Title shown as "THE" over "LIGHT" under VEIL / LOOM | Proposed (my choice, not confirmed) |
+
+The older Open items (Mana Well, Exile, Mulligan, mob lore notes, Charm and Relic rules) are still open; see *Queen of the Darkness*'s `docs/lore/Carried-Over.md` and [Known issues](../KNOWN-ISSUES.md).

@@ -1,1 +1,1 @@
-# %GameName%: Manual
+# TheLight: Manual
