@@ -705,15 +705,15 @@ internal sealed record BorderStyle(
 internal sealed record ShardBadge(int Padding, int VerticalPadding, int CornerRadius, int TextSize);
 
 /// <summary>
-/// A circle for each colour, drawn in an arc along the left of the player's portrait, a gap beyond the outer portrait circle, between the top
-/// of the deck box and the left end of the shards band, the first colour nearest the shards band. The circles are as wide as lets them fit
-/// that stretch with <c>buffer</c> left at each end and <c>spacing</c> between them. Each is filled with that colour's entry in
-/// <c>portraitRing.colors</c>.
+/// A circle for each colour, drawn in an arc up the left of the player's portrait, a <c>gap</c> beyond its outer circle, from the shards
+/// band down to the top of the deck box, the first colour nearest the shards band. The circles are spread evenly, the first and last
+/// the <c>buffer</c> from the band and the box, and are as wide as fits with <c>spacing</c> between them, less <c>shrink</c>. Each is
+/// filled with that colour's entry in <c>portraitRing.colors</c>.
 /// </summary>
 /// <param name="Buffer">The space left between the first and last circle and the deck box and shards band, in design pixels.</param>
 /// <param name="Shrink">How many design pixels narrower each circle is than the largest that fits with the buffer and spacing.</param>
 /// <param name="Gap">The space between the outer portrait circle's outer edge and the circles' inner edge, in design pixels.</param>
-/// <param name="Spacing">The space between neighbouring circles, edge to edge, along the arc their centres follow, in design pixels.</param>
+/// <param name="Spacing">The space between neighbouring circles that the largest fitting size allows for, in design pixels; the circles are then spread evenly, so the real space is what is left over.</param>
 /// <param name="UnlitBrightness">How bright the fill of a circle that is not lit is, as a part of 1: 0 leaves it with no fill, only its border; 0.25 fills it with a much darker shade of its colour, fully opaque. A lit circle has its colour as it is.</param>
 /// <param name="BorderWidth">The thickness of each circle's outline in design pixels (0 for none).</param>
 /// <param name="BorderColor">The outline's colour.</param>

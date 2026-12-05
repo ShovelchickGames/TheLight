@@ -42,3 +42,15 @@ The owner asked for the circles 3px closer to the portrait (`gap` 12), 2px small
 ## Update: centred between the two counters
 
 The group looked off-centre because the arc's ends were measured on the picture's circle, while the circles sit further out and are round, so the space left at the Shard end and at the Deck end differed. Now the first circle's edge is `buffer` away from the Shard band's left end (straight across) and the last circle's edge is `buffer` from the top of the Deck box (straight up), so both ends have the same clearance, and the circles between are evenly spaced. The size is unchanged. Not built or seen on screen.
+
+## Update: code-quality pass
+
+The owner asked for a full quality pass. Because nothing here can be built or run, it was limited to the circle code and the files it touches, so that nothing unverified is changed elsewhere.
+
+- The circle arithmetic moved out of `GameBoardScene` into `BoardGeometry.ColorCircles` (with the `ColorCircleRow` result), beside the board's other number-only layout, so it can be tested without a graphics device. The scene method only reads the settings and draws.
+- Dropped the circle code's unused locals, and the lit colours are read once per frame, not once per circle.
+- New `ColorCircleTests`: the 5px/3px buffer at both ends, even spacing, the first colour being the highest, `shrink`, `gap`, a one-pixel minimum, and every circle colour having a ring colour in `GameBoard.json`.
+- `ShardColorCircles` and `Spacing` XML docs now describe the even spread.
+- Not done: the rest of the code base (for example the 2,400-line `GameBoardScene.cs`), which needs a build and the tests to refactor safely.
+
+Not built or run.
