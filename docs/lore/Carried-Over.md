@@ -14,7 +14,7 @@ What *TheLight* starts with. Entries are marked **Canon**, **Proposed** or **Ope
 | The twelve keywords (Formation, Quickstrike, Doublestrike, Aerial, Ward, Overrun, Revive, Alert, Guardian, Intercept, Swift, Lifedrain), names, rules and reminder texts unchanged | Canon |
 | Magic-style combat, the Collection screen, the Shovelchick Games → Powered by Dungine intro | Canon (kept) |
 | Card sets in `AppData/Set/` (Unlimited, Alpha, Beta, The Rogue, The Dragon) and rarities, card types and six colours | Carried over unchanged |
-| The `Everwoven/` data (including Dronningen as the player), the Zombies, Rats and Bats opponents, and `Mob-Colors.md` | Carried over as placeholders; whether they stay is Open |
+| The `Everwoven/` data (Lady Light is the player, replacing Dronningen, who stays in the data but is not in a match), the Zombies, Rats and Bats opponents, and `Mob-Colors.md` | Carried over as placeholders; whether they stay is Open |
 | TheLight's own story, player character, opponents and mechanics | Open |
 | Title shown as "THE" over "LIGHT" under VEIL / LOOM | Proposed (my choice, not confirmed) |
 

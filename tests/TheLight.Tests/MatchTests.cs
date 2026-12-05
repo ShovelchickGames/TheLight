@@ -518,7 +518,7 @@ public class MatchTests
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
         GameRules rules = data.Load<GameRules>("Rules/Rules.json");
         MatchSettings setup = data.Load<MatchSettings>("Match.json");
-        Assert.Equal("Dronningen", data.Load<CharacterData>(setup.Player.Character).Name);
+        Assert.Equal("Lady Light", data.Load<CharacterData>(setup.Player.Character).Name);
         Assert.Equal(["Zombies", "Rats", "Bats"],
             setup.Opponents.Select(side => data.Load<CharacterData>(side.Character).Name));
 

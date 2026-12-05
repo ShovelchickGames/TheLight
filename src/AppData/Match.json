@@ -1,8 +1,8 @@
 {
   "campaign": { "afterWin": "Next", "afterLoss": "Restart", "afterFinalWin": "Restart" },
   "player": {
-    "character": "Everwoven/Dronningen/Dronningen.json",
-    "portrait": "Everwoven/Dronningen/Dronningen-Portrait.png"
+    "character": "Everwoven/LadyLight/LadyLight.json",
+    "portrait": "Everwoven/LadyLight/LadyLight-Portrait.png"
   },
   "opponents": [
     {

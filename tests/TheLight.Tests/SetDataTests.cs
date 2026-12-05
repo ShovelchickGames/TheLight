@@ -73,20 +73,20 @@ public class SetDataTests
         Assert.Contains(data.LoadSetIcons(), icon => icon.Key == "BETA");
     }
 
-    /// <summary>The player, Dronningen, plays a deck of forty green cards from Unlimited, with no more than three of one.</summary>
+    /// <summary>The player, Lady Light, plays a deck of forty white cards from Unlimited, with no more than three of one.</summary>
     [Fact]
-    public void DronningenPlaysAGreenUnlimitedDeck()
+    public void LadyLightPlaysAWhiteUnlimitedDeck()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
         GameRules rules = data.Load<GameRules>("Rules/Rules.json");
         MatchSettings setup = data.Load<MatchSettings>("Match.json");
-        Assert.Equal("Everwoven/Dronningen/Dronningen.json", setup.Player.Character);
-        Assert.Equal("Green", Assert.Single(Assert.IsType<string[]>(data.Load<CharacterData>(setup.Player.Character).Colors)));
+        Assert.Equal("Everwoven/LadyLight/LadyLight.json", setup.Player.Character);
+        Assert.Equal("White", Assert.Single(Assert.IsType<string[]>(data.Load<CharacterData>(setup.Player.Character).Colors)));
         Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "AppData", setup.Player.Portrait)));
         List<CardDefinition> deck = data.LoadDeck(setup.Player, rules);
         Assert.Equal(40, deck.Count);
         Assert.All(deck, card => Assert.StartsWith("UNLT-", card.Id));
-        Assert.All(deck, card => Assert.Equal("Green", card.Color));
+        Assert.All(deck, card => Assert.Equal("White", card.Color));
         Assert.True(deck.GroupBy(card => card.Id).All(group => group.Count() <= 3));
         Assert.InRange(deck.Count(card => card.Type == CardType.Creature), 20, 30);
         Assert.Contains(deck, card => card.Type == CardType.Interrupt);
@@ -235,6 +235,7 @@ public class SetDataTests
         (string Character, string Color)[] decks =
         [
             ("Everwoven/SirRoderick/SirRoderick.json", "White"),
+            ("Everwoven/LadyLight/LadyLight.json", "White"),
             ("Everwoven/Mordenhalden/Mordenhalden.json", "Blue"),
             ("Everwoven/Abbazagorath/Abbazagorath.json", "Red"),
             ("Everwoven/Shagobeth/Shagobeth.json", "Purple"),
