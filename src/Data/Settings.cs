@@ -1,4 +1,4 @@
-// 261203_code
+// 261205_code
 // 261205_documentation
 
 using Microsoft.Xna.Framework;
@@ -417,6 +417,7 @@ internal sealed record FloatStyle(
 /// <param name="Phases">The turn phases shown between the two sides.</param>
 /// <param name="LifeChange">What shows when a side's life changes: the amount beside the life band and the band's flashes.</param>
 /// <param name="DrawFlight">How a card drawn from the deck flies from the player's portrait to the hand.</param>
+/// <param name="Tooltip">The look of the tip that appears when the pointer rests on something.</param>
 internal sealed record BoardStyle(
     PanelStyle Panel,
     BorderStyle Borders,
@@ -1001,6 +1002,7 @@ internal sealed record BoardTiming(
 /// <param name="Discard">Cards in a discard pile.</param>
 /// <param name="Destroyed">Cards destroyed.</param>
 /// <param name="EndTurn">The End Turn button label.</param>
+/// <param name="NextPhase">The Next Phase button label.</param>
 /// <param name="Phases">The turn's phases in order, as shown between the two sides.</param>
 /// <param name="DiscardPrompt">What asks the player to discard down to the hand size.</param>
 /// <param name="PlayAgain">The Play Again button.</param>
@@ -1021,6 +1023,15 @@ internal sealed record BoardTiming(
 /// <param name="FrameSubtype">A creature's type line when it has a subtype: <c>{type}</c> and <c>{subtype}</c>.</param>
 /// <param name="SubtypeUppercase">True to show the subtype in capitals.</param>
 /// <param name="SortLabels">What the sort button shows for each sort key.</param>
+/// <param name="Tooltips">What the tip for each counter beside a portrait says.</param>
+/// <param name="HealSummary">What a healing spell card says it does; <c>{heal}</c> is how much.</param>
+/// <param name="DrawSummary">What a spell card that draws cards says it does; <c>{draw}</c> is how many.</param>
+/// <param name="ShardSummary">What a spell card that adds shards says it does; <c>{shards}</c> is how many.</param>
+/// <param name="FrameCreature">The type label on a creature card's frame.</param>
+/// <param name="FrameRitual">The type label on a ritual card's frame.</param>
+/// <param name="FrameInterrupt">The type label on an interrupt card's frame.</param>
+/// <param name="FrameCharm">The type label on a charm card's frame.</param>
+/// <param name="FrameRelic">The type label on a relic card's frame.</param>
 internal sealed record BoardText(
     string Life,
     string ShardWell,
@@ -1030,6 +1041,7 @@ internal sealed record BoardText(
     string Destroyed,
     CounterTips Tooltips,
     string EndTurn,
+    string NextPhase,
     string LifeLoss,
     string LifeGain,
     string Ellipsis,

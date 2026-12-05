@@ -1,5 +1,5 @@
-// 261203_code
-// 261203_documentation
+// 261205_code
+// 261205_documentation
 
 namespace TheLight.Rules;
 
@@ -73,6 +73,14 @@ internal enum FirstSide
 /// <param name="DamageCarriesOver">
 /// True if damage stays on a card until it is destroyed; false if only a single hit can destroy it.
 /// </param>
+/// <param name="DamageSpellsTarget">Whose creatures a spell that deals damage is cast on.</param>
+/// <param name="BonusSpellsTarget">Whose creatures a spell that gives a defense bonus is cast on.</param>
+/// <param name="ExcessDamageHitsPlayer">
+/// True if the damage beyond a destroyed blocker goes on to the other side's life; false if only a creature with
+/// Overrun does that.
+/// </param>
+/// <param name="DefenseBonusLasts">How long a defense bonus stays on its creature.</param>
+/// <param name="EmptyDeckLoses">True if a side that has to draw from an empty deck loses the match.</param>
 internal sealed record GameRules(
     int StartingLife,
     int BoardSlots,

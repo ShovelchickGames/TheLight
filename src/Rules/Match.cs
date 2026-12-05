@@ -1,5 +1,5 @@
-// 261203_code
-// 261203_documentation
+// 261205_code
+// 261205_documentation
 
 namespace TheLight.Rules;
 
@@ -293,7 +293,7 @@ internal sealed class Match
         {
             case TurnPhase.Start:
                 Phase = TurnPhase.Draw;
-                DrawForTurn(this[Current]);
+                DrawForTurn();
                 break;
             case TurnPhase.Draw:
                 Phase = TurnPhase.Shard;
@@ -334,6 +334,9 @@ internal sealed class Match
     /// <param name="side">One side.</param>
     /// <returns>The other side.</returns>
     public static Side Other(Side side) => side == Side.Player ? Side.Opponent : Side.Player;
+
+    /// <summary>Both sides, the player first. Shared, so that going through them does not make a new array each time.</summary>
+    public static IReadOnlyList<Side> BothSides { get; } = [Side.Player, Side.Opponent];
 
     /// <summary>The spell cast by the latest <see cref="Cast"/>, or <see langword="null"/> if it was a creature.</summary>
     public SpellResult? LastSpell { get; private set; }
@@ -469,15 +472,7 @@ internal sealed class Match
         self.Life += card.Heal;
         self.ShardWell += card.Shards;
         self.Shards += card.Shards;
-        for (int i = 0; i < card.Draw; i++)
-        {
-            if (!self.Draw() && Rules.EmptyDeckLoses)
-            {
-                LostByEmptyDeck = true;
-                End(winner: Other(caster));
-                break;
-            }
-        }
+        DrawCards(caster, card.Draw);
 
         return new SpellResult(caster, targetSide, slot, card, target, destroyed);
     }
@@ -881,7 +876,10 @@ internal sealed class Match
             return;
         }
 
-        DrawForTurn(side);
+        DrawForTurn();
+        if (Phase == TurnPhase.Over)
+            return;
+
         // Without a Shard phase to take, the turn goes straight to casting.
         Phase = Rules.ShardCardsPerPhase > 0 ? TurnPhase.Shard : TurnPhase.Play;
     }
@@ -923,17 +921,27 @@ internal sealed class Match
         return true;
     }
 
-    private void DrawForTurn(PlayerState side)
+    /// <summary>Draws the current side's cards for its turn, unless the rules skip the very first turn's draw.</summary>
+    private void DrawForTurn()
     {
         if (_turnsStarted++ == 0 && !Rules.FirstSideDrawsOnFirstTurn)
             return;
 
-        for (int i = 0; i < Rules.CardsDrawnPerTurn; i++)
+        DrawCards(Current, Rules.CardsDrawnPerTurn);
+    }
+
+    /// <summary>Draws cards for a side, ending the game in its loss if its deck runs out and the rules say so.</summary>
+    /// <param name="drawer">The side drawing.</param>
+    /// <param name="count">The number of cards to draw.</param>
+    private void DrawCards(Side drawer, int count)
+    {
+        PlayerState side = this[drawer];
+        for (int i = 0; i < count; i++)
         {
             if (!side.Draw() && Rules.EmptyDeckLoses)
             {
                 LostByEmptyDeck = true;
-                End(winner: Other(Current));
+                End(winner: Other(drawer));
                 return;
             }
         }

@@ -1,5 +1,5 @@
-// 261203_code
-// 261203_documentation
+// 261205_code
+// 261205_documentation
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -26,7 +26,7 @@ internal sealed class SleepFades(SleepStyle style)
     /// <param name="seconds">Time since the previous update.</param>
     public void Advance(Match match, float seconds)
     {
-        foreach (Side side in new[] { Side.Opponent, Side.Player })
+        foreach (Side side in Match.BothSides)
         {
             for (int slot = 0; slot < match.Rules.BoardSlots; slot++)
             {

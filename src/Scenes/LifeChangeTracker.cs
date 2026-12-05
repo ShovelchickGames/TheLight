@@ -1,5 +1,5 @@
-// 261203_code
-// 261203_documentation
+// 261205_code
+// 261205_documentation
 
 using TheLight.Data;
 using TheLight.Rules;
@@ -21,7 +21,7 @@ internal sealed class LifeChangeTracker(LifeChangeStyle style)
     public void Reset(Func<Side, int> life)
     {
         _changes.Clear();
-        foreach (Side side in new[] { Side.Player, Side.Opponent })
+        foreach (Side side in Match.BothSides)
             _lastLife[side] = Math.Max(0, life(side));
     }
 
@@ -30,7 +30,7 @@ internal sealed class LifeChangeTracker(LifeChangeStyle style)
     /// <param name="clock">Seconds since the board opened.</param>
     public void Note(Func<Side, int> life, float clock)
     {
-        foreach (Side side in new[] { Side.Player, Side.Opponent })
+        foreach (Side side in Match.BothSides)
         {
             int now = Math.Max(0, life(side));
             if (_lastLife.TryGetValue(side, out int before) && now != before)

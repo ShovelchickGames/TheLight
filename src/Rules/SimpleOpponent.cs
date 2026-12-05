@@ -52,6 +52,8 @@ internal enum BoardEnd
 /// <summary>How a computer opponent plays, from its data file in an Everwoven or Mob folder.</summary>
 /// <param name="CastPriority">How cards are compared; each entry breaks ties left by the ones before.</param>
 /// <param name="SlotPreference">The kinds of slot, best first. All three must be listed once.</param>
+/// <param name="DamageTargetPreference">What the opponent prefers a damage spell to do to its target, best first.</param>
+/// <param name="BonusTarget">Which end of its row of creatures a defense bonus is cast on.</param>
 internal sealed record OpponentBehavior(
     CardPreference[] CastPriority, SlotChoice[] SlotPreference,
     DamageTarget[] DamageTargetPreference, BoardEnd BonusTarget)

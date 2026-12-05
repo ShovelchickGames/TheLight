@@ -198,6 +198,7 @@
       "destroyed": { "title": "Removed", "text": "Cards taken out of the game for good. None are removed yet." }
     },
     "endTurn": "END TURN",
+    "nextPhase": "NEXT PHASE",
     "lifeLoss": "-{amount}",
     "lifeGain": "+{amount}",
     "ellipsis": "...",
