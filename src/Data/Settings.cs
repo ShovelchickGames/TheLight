@@ -705,18 +705,18 @@ internal sealed record BorderStyle(
 internal sealed record ShardBadge(int Padding, int VerticalPadding, int CornerRadius, int TextSize);
 
 /// <summary>
-/// A circle for each colour, drawn in an arc along the right of the player's portrait, outside its rings. Each is
+/// A circle for each colour, drawn in an arc along the right of the player's portrait, on the picture's edge (over its rings), spaced
+/// <c>spacing</c> apart and centred on the arc between the right edge of the shards band at the top and the right edge of the life band at the bottom. Each is
 /// filled with that colour's entry in <c>portraitRing.colors</c>.
 /// </summary>
 /// <param name="Diameter">Each circle's width in design pixels.</param>
-/// <param name="Gap">The space between the outer ring and the circles' inner edge, in design pixels.</param>
-/// <param name="CenterDegrees">The angle of the middle of the arc, measured clockwise from straight right; negative is up.</param>
-/// <param name="StepDegrees">The angle between neighbouring circles' centres.</param>
+/// <param name="Gap">The space between the picture's edge (the inner circle) and the circles' inner edge, in design pixels.</param>
+/// <param name="Spacing">The space between neighbouring circles, edge to edge, along the arc their centres follow, in design pixels.</param>
 /// <param name="BorderWidth">The thickness of each circle's outline in design pixels (0 for none).</param>
 /// <param name="BorderColor">The outline's colour.</param>
 /// <param name="Colors">The colour names, in order from the top, each of which has an entry in <c>portraitRing.colors</c>.</param>
 internal sealed record ShardColorCircles(
-    int Diameter, float Gap, float CenterDegrees, float StepDegrees, int BorderWidth, Color BorderColor, string[] Colors);
+    int Diameter, float Gap, float Spacing, int BorderWidth, Color BorderColor, string[] Colors);
 
 /// <summary>
 /// The deck, discard and destroyed counts, shown either as one curved band on the left of the ring (Combined,

@@ -21,3 +21,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 003 | 2026-12-05 | [Lady Light is the player](003-lady-light-is-the-player.md) | Match.json now names Lady Light, with her White deck, as the player instead of Dronningen. |
 | 004 | 2026-12-05 | [Mana becomes Shards](004-mana-becomes-shards.md) | Mana is Shards; a Shard phase lets each side put a card into its Shardwell; the well refills at turn start. |
 | 005 | 2026-12-05 | [A circle for each colour](005-shard-color-circles.md) | Six 20px colour circles in an arc along the right of the player's portrait; what they show is open. |
+| 006 | 2026-12-05 | [Colour circles follow the bands](006-color-circles-follow-the-bands.md) | The circles are 15px and spread evenly between the right edges of the shards and life bands. |
