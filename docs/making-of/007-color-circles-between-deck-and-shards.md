@@ -34,3 +34,11 @@ The owner asked for the circles to be 5px from the *outer* portrait circle and t
 ## Update: white outline, 15px out, 5px buffer
 
 The owner asked for a white outline (`borderColor` `#FFFFFF`), 15px from the outer portrait circle (`gap` 15) and the largest circles that fit with a 5px buffer at each end (`buffer` 5). The 3px `spacing` between circles is unchanged. The diameter is still worked out from the stretch, so it is as large as whole pixels allow. Not built or seen on screen.
+
+## Update: 3px closer, 2px smaller, evenly spaced
+
+The owner asked for the circles 3px closer to the portrait (`gap` 12), 2px smaller (`shrink` 2 takes 2px off the diameter that fitted) and evenly spaced. The circles are now spread so the buffer (5px) is at each end and the space between every neighbouring pair is the same, using what is left of the arc after the smaller circles are in. `spacing` now only decides the fitted size before the shrink. Not built or seen on screen.
+
+## Update: centred between the two counters
+
+The group looked off-centre because the arc's ends were measured on the picture's circle, while the circles sit further out and are round, so the space left at the Shard end and at the Deck end differed. Now the first circle's edge is `buffer` away from the Shard band's left end (straight across) and the last circle's edge is `buffer` from the top of the Deck box (straight up), so both ends have the same clearance, and the circles between are evenly spaced. The size is unchanged. Not built or seen on screen.

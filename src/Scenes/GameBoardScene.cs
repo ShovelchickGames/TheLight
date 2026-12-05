@@ -1903,12 +1903,16 @@ internal sealed class GameBoardScene : IScene
         // gap plus half a diameter from its centre, so the length of the arc depends on the diameter:
         // count * d + (count - 1) * spacing + 2 * buffer = span * (outerRadius + gap + d / 2), solved for d.
         float fit = (span * inner - (count - 1) * circles.Spacing - 2 * circles.Buffer) / (count - span / 2);
-        int diameter = Math.Max(1, (int)MathF.Round(fit));
+        int diameter = Math.Max(1, (int)MathF.Round(fit) - circles.Shrink);
         float radius = inner + diameter / 2f;
-        // The centres are a diameter plus the space apart, measured along the circle they follow; the group is
-        // centred on the arc, and the first colour is nearest the shards counter.
-        float step = (diameter + circles.Spacing) / radius;
-        float first = (lower + upper) / 2 + (count - 1) / 2f * step;
+        // The first circle is the buffer away from the shards band's left end, and the last the buffer away from the top
+        // of the deck box, each measured straight across from the circle's own edge to that edge of the box, so the
+        // circles are centred between the two counters. The ones in between are spread evenly.
+        float half = diameter / 2f;
+        float topAngle = MathF.Acos(Math.Min(1, (shardReach + circles.Buffer + half) / radius));
+        float bottomAngle = MathF.Asin(Math.Min(1, (deckReach + circles.Buffer + half) / radius));
+        float first = count > 1 ? topAngle : (topAngle + bottomAngle) / 2;
+        float step = count > 1 ? (topAngle - bottomAngle) / (count - 1) : 0;
         for (int i = 0; i < count; i++)
         {
             string name = circles.Colors[i];

@@ -711,6 +711,7 @@ internal sealed record ShardBadge(int Padding, int VerticalPadding, int CornerRa
 /// <c>portraitRing.colors</c>.
 /// </summary>
 /// <param name="Buffer">The space left between the first and last circle and the deck box and shards band, in design pixels.</param>
+/// <param name="Shrink">How many design pixels narrower each circle is than the largest that fits with the buffer and spacing.</param>
 /// <param name="Gap">The space between the outer portrait circle's outer edge and the circles' inner edge, in design pixels.</param>
 /// <param name="Spacing">The space between neighbouring circles, edge to edge, along the arc their centres follow, in design pixels.</param>
 /// <param name="UnlitBrightness">How bright the fill of a circle that is not lit is, as a part of 1: 0 leaves it with no fill, only its border; 0.25 fills it with a much darker shade of its colour, fully opaque. A lit circle has its colour as it is.</param>
@@ -718,7 +719,7 @@ internal sealed record ShardBadge(int Padding, int VerticalPadding, int CornerRa
 /// <param name="BorderColor">The outline's colour.</param>
 /// <param name="Colors">The colour names, in order from the top, each of which has an entry in <c>portraitRing.colors</c>.</param>
 internal sealed record ShardColorCircles(
-    float Buffer, float Gap, float Spacing, float UnlitBrightness, int BorderWidth, Color BorderColor, string[] Colors);
+    float Buffer, int Shrink, float Gap, float Spacing, float UnlitBrightness, int BorderWidth, Color BorderColor, string[] Colors);
 
 /// <summary>
 /// The deck, discard and destroyed counts, shown either as one curved band on the left of the ring (Combined,
