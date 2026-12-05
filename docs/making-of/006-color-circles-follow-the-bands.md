@@ -65,3 +65,7 @@ At the start of a match the board puts the colours in each side's character file
 ## Update: unlit circles have no fill
 
 At the start of a match only the circles that match the portrait's colours are filled; the others show just their 1px black border. `unlitBrightness` is now 0, which means no fill. The dark-shade fill from the last update is kept as a setting: put 0.25 back in `unlitBrightness` to fill an unlit circle with a much darker shade of its colour. Not built or seen on screen.
+
+## Update: outer ring white again
+
+The owner asked for the portrait's rings to be white again: `portraitRing.outerColor` is back to `#FFFFFF`. The colour circles' black borders stay. Not seen on screen.

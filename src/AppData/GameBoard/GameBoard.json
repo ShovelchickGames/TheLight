@@ -86,7 +86,7 @@
     "portraitRing": {
       "width": 5,
       "outerWidth": 1,
-      "outerColor": "#000000",
+      "outerColor": "#FFFFFF",
       "blendFraction": 0.25,
       "glowWidth": 12,
       "glowOpacityFraction": 1.0,
