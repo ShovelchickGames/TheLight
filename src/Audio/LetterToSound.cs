@@ -85,19 +85,52 @@ internal enum UnitKind : byte
     SentenceGap,
 }
 
+/// <summary>How strongly a vowel is spoken.</summary>
+internal enum SpeechStress : byte
+{
+    /// <summary>A weak syllable: short, quiet and pulled towards "uh", as the first sound of "about".</summary>
+    Reduced,
+
+    /// <summary>An ordinary syllable.</summary>
+    Normal,
+
+    /// <summary>The syllable of a word that carries its stress: longer, louder and higher.</summary>
+    Primary,
+}
+
+/// <summary>How a phrase ends, which decides where its pitch goes at the end.</summary>
+internal enum PhraseEnding : byte
+{
+    /// <summary>A statement, which falls.</summary>
+    Statement,
+
+    /// <summary>A question, which rises.</summary>
+    Question,
+
+    /// <summary>A comma, colon or semicolon: more is to come, so the pitch stays up a little.</summary>
+    Continue,
+}
+
 /// <summary>One step of speech: a speech sound or a pause.</summary>
 /// <param name="Kind">Whether it sounds or is a pause.</param>
 /// <param name="Phoneme">The speech sound, when <paramref name="Kind"/> is <see cref="UnitKind.Sound"/>.</param>
 /// <param name="Word">Which word of the text it belongs to, counting from 0.</param>
 /// <param name="Question">True for the sounds of the word just before a question mark, which rise.</param>
 /// <param name="WordProgress">How far through its word the sound is, from 0 to 1, which the rise follows.</param>
-internal record struct SpeechUnit(UnitKind Kind, Phoneme Phoneme, int Word, bool Question = false, float WordProgress = 0);
+/// <param name="Stress">How strongly the sound is spoken, if it is a vowel.</param>
+/// <param name="PhraseProgress">How far through its phrase (the words between two marks) the unit is, from 0 to 1, which the slow fall of pitch follows.</param>
+/// <param name="Ending">How the unit's phrase ends.</param>
+/// <param name="PhraseFinal">True for the sounds of the last word of a phrase, which are drawn out and carry its final fall or rise.</param>
+internal record struct SpeechUnit(UnitKind Kind, Phoneme Phoneme, int Word, bool Question = false, float WordProgress = 0,
+    SpeechStress Stress = SpeechStress.Normal, float PhraseProgress = 0, PhraseEnding Ending = PhraseEnding.Statement,
+    bool PhraseFinal = false);
 
 /// <summary>
 /// Turns written English into speech sounds with a small set of spelling rules: the common letter pairs (sh, ch, th,
 /// ph, ck, ng, ee, oo, ai, ou, oi and others), a silent final e that lengthens the vowel before it, a few of the
-/// commonest words that spelling gets wrong, and nothing else. It is a simple retro synthesizer's rules, not a
-/// dictionary, so odd words come out odd; that is part of the sound. Digits and other marks make no sound.
+/// commonest words that spelling gets wrong. A <see cref="Lexicon"/> of hand-spelled words may be given, and its words
+/// are used instead of the rules. It also gives the speech its shape: which vowel of a word is stressed, and the phrases
+/// between marks, which the synthesizer turns into rhythm and pitch. Digits and other marks make no sound.
 /// </summary>
 internal static class LetterToSound
 {
@@ -109,11 +142,13 @@ internal static class LetterToSound
     /// <summary>Turns a text into speech sounds and pauses.</summary>
     /// <param name="text">The words.</param>
     /// <param name="units">Where the units go; it must hold at least <see cref="MostUnits"/> of them.</param>
+    /// <param name="lexicon">Words to say as the dictionary spells them instead of by the spelling rules, or null for none.</param>
     /// <returns>How many units were written.</returns>
-    public static int Translate(ReadOnlySpan<char> text, Span<SpeechUnit> units)
+    public static int Translate(ReadOnlySpan<char> text, Span<SpeechUnit> units, Lexicon? lexicon = null)
     {
         int count = 0;
         int word = 0;
+        int phraseStart = 0;
         int i = 0;
         while (i < text.Length)
         {
@@ -123,7 +158,7 @@ internal static class LetterToSound
                 while (end < text.Length && (char.IsLetter(text[end]) || text[end] == '\''))
                     end++;
                 int first = count;
-                count = TranslateWord(text[i..end], word, units, count);
+                count = TranslateWord(text[i..end], word, units, count, lexicon);
                 // A word just before a question mark rises towards its end.
                 bool question = end < text.Length && text[end] == '?';
                 for (int unit = first; unit < count; unit++)
@@ -141,13 +176,51 @@ internal static class LetterToSound
             }
 
             if (char.IsWhiteSpace(text[i]))
+            {
                 units[count++] = new SpeechUnit(UnitKind.WordGap, Phoneme.AH, word);
+            }
             else if (text[i] is '.' or ',' or ';' or ':' or '!' or '?')
+            {
+                ShapePhrase(units, phraseStart, count, word - 1, text[i] switch
+                {
+                    '?' => PhraseEnding.Question,
+                    ',' or ';' or ':' => PhraseEnding.Continue,
+                    _ => PhraseEnding.Statement,
+                });
                 units[count++] = new SpeechUnit(UnitKind.SentenceGap, Phoneme.AH, word);
+                phraseStart = count;
+            }
+
             i++;
         }
 
+        ShapePhrase(units, phraseStart, count, word - 1, PhraseEnding.Statement);
         return count;
+    }
+
+    /// <summary>True for the vowel sounds.</summary>
+    /// <param name="sound">The sound.</param>
+    /// <returns>Whether it is a vowel.</returns>
+    public static bool IsVowel(Phoneme sound) => sound <= Phoneme.ER;
+
+    /// <summary>Marks every unit of a phrase with how far through the phrase it is, how the phrase ends, and which are its last word's.</summary>
+    /// <param name="units">The units written so far.</param>
+    /// <param name="start">The phrase's first unit.</param>
+    /// <param name="end">One past the phrase's last unit.</param>
+    /// <param name="lastWord">The number of the phrase's last word.</param>
+    /// <param name="ending">How the phrase ends.</param>
+    private static void ShapePhrase(Span<SpeechUnit> units, int start, int end, int lastWord, PhraseEnding ending)
+    {
+        int span = end - start;
+        for (int unit = start; unit < end; unit++)
+        {
+            units[unit] = units[unit] with
+            {
+                PhraseProgress = span > 1 ? (float)(unit - start) / (span - 1) : 0,
+                Ending = ending,
+                PhraseFinal = units[unit].Kind == UnitKind.Sound && units[unit].Word == lastWord,
+            };
+        }
     }
 
     /// <summary>The words that spelling rules get badly wrong, with their sounds.</summary>
@@ -200,16 +273,76 @@ internal static class LetterToSound
     /// <param name="index">Which word of the text it is.</param>
     /// <param name="units">Where the units go.</param>
     /// <param name="count">How many units have been written.</param>
+    /// <param name="lexicon">The pronunciation dictionary, or null.</param>
     /// <returns>The new number of units.</returns>
-    private static int TranslateWord(ReadOnlySpan<char> word, int index, Span<SpeechUnit> units, int count)
+    private static int TranslateWord(ReadOnlySpan<char> word, int index, Span<SpeechUnit> units, int count, Lexicon? lexicon)
     {
-        if (Special(word) is { } fixedSounds)
+        if (lexicon is not null && lexicon.TryFind(word, out PronouncedSound[] spelled))
         {
-            foreach (Phoneme sound in fixedSounds)
-                units[count++] = new SpeechUnit(UnitKind.Sound, sound, index);
+            foreach (PronouncedSound sound in spelled)
+                units[count++] = new SpeechUnit(UnitKind.Sound, sound.Phoneme, index, Stress: sound.Stress);
             return count;
         }
 
+        int start = count;
+        count = Special(word) is { } fixedSounds ? PutAll(fixedSounds, units, count, index) : TranslateByRules(word, index, units, count);
+        ApplyStress(units, start, count);
+        return count;
+    }
+
+    /// <summary>Writes the sounds of a word whose sounds are known.</summary>
+    /// <param name="sounds">The sounds.</param>
+    /// <param name="units">Where the units go.</param>
+    /// <param name="count">How many units have been written.</param>
+    /// <param name="index">Which word of the text it is.</param>
+    /// <returns>The new number of units.</returns>
+    private static int PutAll(Phoneme[] sounds, Span<SpeechUnit> units, int count, int index)
+    {
+        foreach (Phoneme sound in sounds)
+            units[count++] = new SpeechUnit(UnitKind.Sound, sound, index);
+        return count;
+    }
+
+    /// <summary>
+    /// Gives a word the stress that English words usually have: its first vowel is the main one, and the weak vowels
+    /// "uh" and "ih" in the other syllables are reduced. Two vowels in a row (such as "ay" or "oo") are one syllable.
+    /// </summary>
+    /// <param name="units">The units written so far.</param>
+    /// <param name="start">The word's first unit.</param>
+    /// <param name="end">One past the word's last unit.</param>
+    private static void ApplyStress(Span<SpeechUnit> units, int start, int end)
+    {
+        bool mainTaken = false;
+        bool inVowelGroup = false;
+        SpeechStress groupStress = SpeechStress.Normal;
+        for (int unit = start; unit < end; unit++)
+        {
+            if (!IsVowel(units[unit].Phoneme))
+            {
+                inVowelGroup = false;
+                continue;
+            }
+
+            if (!inVowelGroup)
+            {
+                bool weak = units[unit].Phoneme is Phoneme.AH or Phoneme.IH && (unit + 1 >= end || !IsVowel(units[unit + 1].Phoneme));
+                groupStress = !mainTaken ? SpeechStress.Primary : weak ? SpeechStress.Reduced : SpeechStress.Normal;
+                mainTaken = true;
+                inVowelGroup = true;
+            }
+
+            units[unit] = units[unit] with { Stress = groupStress };
+        }
+    }
+
+    /// <summary>Adds the sounds of one word by the spelling rules.</summary>
+    /// <param name="word">The word's letters and apostrophes.</param>
+    /// <param name="index">Which word of the text it is.</param>
+    /// <param name="units">Where the units go.</param>
+    /// <param name="count">How many units have been written.</param>
+    /// <returns>The new number of units.</returns>
+    private static int TranslateByRules(ReadOnlySpan<char> word, int index, Span<SpeechUnit> units, int count)
+    {
         for (int i = 0; i < word.Length; i++)
         {
             char c = At(word, i), next = At(word, i + 1), after = At(word, i + 2), before = At(word, i - 1);
@@ -332,7 +465,7 @@ internal static class LetterToSound
     /// <param name="position">The place.</param>
     /// <returns>The letter, or the null character if the place is outside the word or holds an apostrophe.</returns>
     private static char At(ReadOnlySpan<char> word, int position) => position >= 0 && position < word.Length && char.IsLetter(word[position])
-        ? char.ToLowerInvariant(word[position]) : ' ';
+        ? char.ToLowerInvariant(word[position]) : '\0';
 
     /// <summary>True for a, e, i, o and u.</summary>
     /// <param name="letter">The lower-case letter.</param>
@@ -346,7 +479,7 @@ internal static class LetterToSound
     /// <param name="position">The vowel's place.</param>
     /// <returns>Whether the pattern holds.</returns>
     private static bool Magic(ReadOnlySpan<char> word, int position) => At(word, position + 2) == 'e' && position + 3 == word.Length
-        && At(word, position + 1) != ' ' && !IsVowel(At(word, position + 1));
+        && At(word, position + 1) != '\0' && !IsVowel(At(word, position + 1));
 
     /// <summary>The sound of a consonant letter that has only one.</summary>
     /// <param name="letter">The lower-case letter.</param>

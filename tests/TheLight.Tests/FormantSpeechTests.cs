@@ -34,12 +34,13 @@ public class FormantSpeechTests
     /// <param name="text">The words.</param>
     /// <param name="voice">The voice, or the test robot.</param>
     /// <param name="volume">The overall volume.</param>
+    /// <param name="lexicon">The pronunciation dictionary, or null.</param>
     /// <returns>The samples.</returns>
-    private static short[] Say(string text, VoiceProfile? voice = null, float volume = 1)
+    private static short[] Say(string text, VoiceProfile? voice = null, float volume = 1, Lexicon? lexicon = null)
     {
         voice ??= Robot;
-        var samples = new short[VoiceSynthesizer.SampleCount(text, voice, Rate)];
-        Assert.Equal(samples.Length, VoiceSynthesizer.Render(text, voice, Rate, volume, samples));
+        var samples = new short[VoiceSynthesizer.SampleCount(text, voice, Rate, lexicon)];
+        Assert.Equal(samples.Length, VoiceSynthesizer.Render(text, voice, Rate, volume, samples, lexicon));
         return samples;
     }
 
@@ -122,7 +123,7 @@ public class FormantSpeechTests
     {
         Assert.True(Peak(Say("hello there")) > 2000);
         short[] pause = Say("a.");
-        int speech = (int)MathF.Round(Rate * Robot.SyllableSeconds * 1.6f);
+        int speech = (int)MathF.Round(Rate * Robot.SyllableSeconds * Lengthened("a.")[0]);
         Assert.True(Peak(pause[(speech + 3000)..]) < 50, "the pause is not quiet");
     }
 
@@ -130,10 +131,29 @@ public class FormantSpeechTests
     [Fact]
     public void LengthIsSoundsPlusGaps()
     {
-        // The vowel AE (1.6) and the stop T (0.8), a space, and a stop mark.
-        int expected = (int)MathF.Round(Rate * Robot.SyllableSeconds * 1.6f) + (int)MathF.Round(Rate * Robot.SyllableSeconds * 0.8f)
+        float[] sounds = Lengthened("at .");
+        int expected = sounds.Sum(length => (int)MathF.Round(Rate * Robot.SyllableSeconds * length))
             + (int)MathF.Round(Rate * Robot.WordGapSeconds) + (int)MathF.Round(Rate * Robot.SentenceGapSeconds);
+        Assert.Equal(2, sounds.Length);
         Assert.Equal(expected, VoiceSynthesizer.SampleCount("at .", Robot, Rate));
+    }
+
+    /// <summary>The length multiples of the speech sounds of a text, in order, leaving out the pauses.</summary>
+    /// <param name="text">The words.</param>
+    /// <param name="lexicon">The pronunciation dictionary, or null.</param>
+    /// <returns>One multiple for each speech sound.</returns>
+    private static float[] Lengthened(string text, Lexicon? lexicon = null)
+    {
+        var units = new SpeechUnit[LetterToSound.MostUnits(text.Length)];
+        Span<SpeechUnit> line = units.AsSpan(0, LetterToSound.Translate(text, units, lexicon));
+        var lengths = new List<float>();
+        for (int i = 0; i < line.Length; i++)
+        {
+            if (line[i].Kind == UnitKind.Sound)
+                lengths.Add(FormantSynthesizer.Lengthening(line, i));
+        }
+
+        return [.. lengths];
     }
 
     /// <summary>Speech never goes past the voice's volume and ends quietly.</summary>
@@ -186,5 +206,140 @@ public class FormantSpeechTests
         VoiceSettings voices = data.Load<VoiceSettings>("Game/Voices.json").Validate("Game/Voices.json");
         Assert.Contains(voices.Voices.Values, voice => voice.Engine == VoiceEngine.Formant);
         Assert.Contains(voices.Voices.Values, voice => voice.Engine == VoiceEngine.Babble);
+    }
+
+    private static readonly Lexicon Words = Lexicon.From(new Dictionary<string, string>
+    {
+        ["zombie"] = "Z AA1 M B IY0",
+        ["the"] = "DH AH0",
+        ["a"] = "AH0",
+    }, "test");
+
+    /// <summary>The dictionary's words are spoken as spelled, with their stress, in any case, and other words follow the rules.</summary>
+    [Fact]
+    public void DictionaryWordsAreSpokenAsSpelled()
+    {
+        var units = new SpeechUnit[LetterToSound.MostUnits(12)];
+        int count = LetterToSound.Translate("Zombie cat", units, Words);
+        Assert.Equal("Z AA M B IY - K AE T", string.Join(' ', units.Take(count).Select(unit => unit.Kind == UnitKind.Sound ? unit.Phoneme.ToString() : "-")));
+        Assert.Equal(SpeechStress.Primary, units[1].Stress);
+        Assert.Equal(SpeechStress.Reduced, units[4].Stress);
+        Assert.NotEqual(Say("zombie"), Say("zombie", Robot with { Seed = 2 }, lexicon: Words));
+    }
+
+    /// <summary>Bad pronunciations are refused with the file and the word named.</summary>
+    [Fact]
+    public void BadPronunciationsAreRefused()
+    {
+        InvalidDataException unknown = Assert.Throws<InvalidDataException>(() => Lexicon.From(new Dictionary<string, string> { ["cat"] = "K QQ T" }, "Pronunciations.json"));
+        Assert.Contains("Pronunciations.json", unknown.Message);
+        Assert.Contains("cat", unknown.Message);
+        Assert.Throws<InvalidDataException>(() => Lexicon.From(new Dictionary<string, string> { ["cat"] = "  " }, "x"));
+        Assert.Throws<InvalidDataException>(() => Lexicon.From(new Dictionary<string, string> { ["a"] = "K AE T S" }, "x"));
+    }
+
+    /// <summary>The first vowel of a word is stressed, weak vowels in later syllables are reduced, and a long word never needs more room than promised.</summary>
+    [Fact]
+    public void RulesGiveStress()
+    {
+        var units = new SpeechUnit[LetterToSound.MostUnits(7)];
+        int count = LetterToSound.Translate("shallow", units);
+        SpeechUnit[] vowels = [.. units.Take(count).Where(unit => LetterToSound.IsVowel(unit.Phoneme))];
+        Assert.Equal(SpeechStress.Primary, vowels[0].Stress);
+        Assert.All(vowels.Skip(1), unit => Assert.NotEqual(SpeechStress.Primary, unit.Stress));
+    }
+
+    /// <summary>Phrases are marked with how they end, which of their sounds are in the last word, and how far through them each unit is.</summary>
+    [Fact]
+    public void PhrasesAreShaped()
+    {
+        var units = new SpeechUnit[LetterToSound.MostUnits(20)];
+        int count = LetterToSound.Translate("go on, stop it?", units);
+        SpeechUnit first = units[0];
+        SpeechUnit lastOfFirstPhrase = units.Take(count).Last(unit => unit.Kind == UnitKind.Sound && unit.Ending == PhraseEnding.Continue);
+        SpeechUnit lastOfSecond = units.Take(count).Last(unit => unit.Kind == UnitKind.Sound);
+        Assert.Equal(PhraseEnding.Continue, first.Ending);
+        Assert.False(first.PhraseFinal);
+        Assert.True(lastOfFirstPhrase.PhraseFinal);
+        Assert.Equal(PhraseEnding.Question, lastOfSecond.Ending);
+        Assert.True(lastOfSecond.PhraseFinal);
+        Assert.Equal(0, first.PhraseProgress);
+        Assert.True(units.Take(count).All(unit => unit.PhraseProgress is >= 0 and <= 1));
+    }
+
+    /// <summary>A stressed vowel is longer than a weak one, and the last word of a phrase is longer than the same word in the middle.</summary>
+    [Fact]
+    public void StressAndPhraseEndsLengthenSounds()
+    {
+        float[] zombie = Lengthened("zombie", Words);
+        Assert.True(zombie[1] > zombie[4], "the stressed vowel is not longer than the weak one");
+        Assert.True(Lengthened("stop")[2] > Lengthened("stop now")[2], "the phrase's last word is not drawn out");
+    }
+
+    /// <summary>A vowel is longer before a voiced consonant than before an unvoiced one ("bad" and "bat").</summary>
+    [Fact]
+    public void VowelsAreLongerBeforeVoicedConsonants() =>
+        Assert.True(Lengthened("bad now")[1] > Lengthened("bat now")[1]);
+
+    /// <summary>A stressed syllable is higher than an unstressed one, a statement falls at its end, a question rises, and a comma stays up.</summary>
+    [Fact]
+    public void PitchFollowsStressAndEnding()
+    {
+        SpeechUnit Unit(SpeechStress stress, PhraseEnding ending, bool final, float wordProgress) =>
+            new(UnitKind.Sound, Phoneme.AE, 0, ending == PhraseEnding.Question && final, wordProgress, stress, 0.5f, ending, final);
+
+        float stressed = FormantSynthesizer.PitchFor(Unit(SpeechStress.Primary, PhraseEnding.Statement, false, 0), Robot);
+        float weak = FormantSynthesizer.PitchFor(Unit(SpeechStress.Reduced, PhraseEnding.Statement, false, 0), Robot);
+        float plain = FormantSynthesizer.PitchFor(Unit(SpeechStress.Normal, PhraseEnding.Statement, false, 0), Robot);
+        Assert.True(stressed > plain && plain > weak);
+
+        float fall = FormantSynthesizer.PitchFor(Unit(SpeechStress.Normal, PhraseEnding.Statement, true, 1), Robot);
+        float rise = FormantSynthesizer.PitchFor(Unit(SpeechStress.Normal, PhraseEnding.Question, true, 1), Robot);
+        float comma = FormantSynthesizer.PitchFor(Unit(SpeechStress.Normal, PhraseEnding.Continue, true, 1), Robot);
+        Assert.True(fall < plain && comma > plain && rise > comma);
+
+        // A phrase drifts down: its start is higher than its end.
+        SpeechUnit early = Unit(SpeechStress.Normal, PhraseEnding.Statement, false, 0) with { PhraseProgress = 0 };
+        SpeechUnit late = early with { PhraseProgress = 1 };
+        Assert.True(FormantSynthesizer.PitchFor(early, Robot) > FormantSynthesizer.PitchFor(late, Robot));
+    }
+
+    /// <summary>The glottal pulse opens smoothly, shuts, and rests shut for the rest of the cycle.</summary>
+    [Fact]
+    public void GlottalPulseHasTheShapeOfAVoice()
+    {
+        Assert.Equal(0, SynthesisMath.GlottalFlow(0), 3);
+        Assert.Equal(1, SynthesisMath.GlottalFlow(0.4f), 3);
+        Assert.Equal(0, SynthesisMath.GlottalFlow(0.9f));
+        for (float phase = 0; phase < 1; phase += 0.01f)
+            Assert.InRange(SynthesisMath.GlottalFlow(phase), 0, 1);
+    }
+
+    /// <summary>Jitter, accent and declination change the sound, and each must be in its range.</summary>
+    [Fact]
+    public void HumanSettingsChangeTheSoundAndAreChecked()
+    {
+        Assert.NotEqual(Say("hello there"), Say("hello there", Robot with { Jitter = 0 }));
+        Assert.NotEqual(Say("hello there"), Say("hello there", Robot with { Accent = 0 }));
+        Assert.NotEqual(Say("hello there"), Say("hello there", Robot with { Declination = 0 }));
+        Assert.Throws<InvalidDataException>(() => (Robot with { Jitter = 0.5f }).Validate("Robot", "Voices.json"));
+        Assert.Throws<InvalidDataException>(() => (Robot with { Accent = -1 }).Validate("Robot", "Voices.json"));
+        Assert.Throws<InvalidDataException>(() => (Robot with { Declination = 1 }).Validate("Robot", "Voices.json"));
+    }
+
+    /// <summary>Speech with a dictionary is sized the same as it is rendered, makes no NaN or silence, and the game's own dictionary loads.</summary>
+    [Fact]
+    public void GameDictionaryLoadsAndSpeaksEveryCharacterLine()
+    {
+        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        Lexicon lexicon = data.Load<PronunciationSettings>("Game/Pronunciations.json").Build("Game/Pronunciations.json");
+        Assert.True(lexicon.Count > 20);
+        foreach (string line in new[] { "Brains. We want brains.", "Hungry. So very hungry.", "Are you coming with us?", "Hello, there! Stay behind me." })
+        {
+            var samples = new short[VoiceSynthesizer.SampleCount(line, Robot, Rate, lexicon)];
+            Assert.Equal(samples.Length, VoiceSynthesizer.Render(line, Robot, Rate, 1, samples, lexicon));
+            Assert.True(Peak(samples) > 2000);
+            Assert.NotEqual(samples, Say(line));
+        }
     }
 }

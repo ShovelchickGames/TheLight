@@ -18,6 +18,28 @@ internal static class SynthesisMath
         _ => 2 * phase - 1,
     };
 
+    /// <summary>The rise of the glottal pulse, as a part of the cycle: the vocal folds opening.</summary>
+    private const float GlottalOpening = 0.4f;
+
+    /// <summary>The fall of the glottal pulse, as a part of the cycle: the vocal folds snapping shut.</summary>
+    private const float GlottalClosing = 0.16f;
+
+    /// <summary>
+    /// One cycle of the air that a human voice lets through the vocal folds (a Rosenberg pulse): it opens slowly, shuts
+    /// quickly and stays shut for the rest of the cycle. The sharp shut is what gives a voice its buzz and brightness; a
+    /// plain sawtooth or square wave is much harsher and more even than that.
+    /// </summary>
+    /// <param name="phase">How far through the cycle, from 0 up to but not including 1.</param>
+    /// <returns>The airflow, from 0 (shut) to 1 (fully open).</returns>
+    public static float GlottalFlow(float phase)
+    {
+        if (phase < GlottalOpening)
+            return 0.5f * (1 - MathF.Cos(MathF.PI * phase / GlottalOpening));
+        if (phase < GlottalOpening + GlottalClosing)
+            return MathF.Cos(MathF.PI * 0.5f * (phase - GlottalOpening) / GlottalClosing);
+        return 0;
+    }
+
     /// <summary>Turns 16 pseudo-random bits into a number from -1 to 1.</summary>
     /// <param name="bits">The bits, 0 to 65535.</param>
     /// <returns>The number.</returns>

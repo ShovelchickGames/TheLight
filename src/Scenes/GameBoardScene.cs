@@ -141,7 +141,8 @@ internal sealed partial class GameBoardScene : IScene
             data.LoadSetIcons(), data.LoadCardArt(), raritySettings);
 
         _voices = data.Load<VoiceSettings>(VoicesFile).Validate(VoicesFile);
-        _voicePlayer = new BabbleVoicePlayer(_voices);
+        _voicePlayer = new BabbleVoicePlayer(_voices,
+            data.Load<PronunciationSettings>(PronunciationsFile).Build(PronunciationsFile));
         _setup = data.Load<MatchSettings>("Match.json");
         _campaign = new Campaign(_setup.Opponents.Length, _setup.Campaign.Validate("Match.json"));
         StartMatch();

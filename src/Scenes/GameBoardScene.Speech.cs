@@ -16,6 +16,7 @@ namespace TheLight.Scenes;
 internal sealed partial class GameBoardScene
 {
     private const string VoicesFile = "Game/Voices.json";
+    private const string PronunciationsFile = "Game/Pronunciations.json";
 
     private readonly VoiceSettings _voices;
     private readonly BabbleVoicePlayer _voicePlayer;

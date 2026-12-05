@@ -7,7 +7,7 @@ using Microsoft.Xna.Framework.Audio;
 namespace TheLight.Audio;
 
 /// <summary>
-/// Plays a line of speech, babble or robotic formant speech by the voice (see <see cref="VoiceSynthesizer"/>), through one streaming sound. A new line cuts off the old one, so
+/// Plays a line of speech, babble or formant speech by the voice (see <see cref="VoiceSynthesizer"/>), through one streaming sound. A new line cuts off the old one, so
 /// a speaker never talks over themselves. Its one buffer only grows, so after the longest line has been said once, saying
 /// more allocates nothing; the work is done when a line starts, never every frame.
 /// </summary>
@@ -16,13 +16,16 @@ internal sealed class BabbleVoicePlayer : IDisposable
 {
     private readonly int _sampleRate;
     private readonly float _volume;
+    private readonly Lexicon? _lexicon;
     private readonly DynamicSoundEffectInstance? _sound;
     private byte[] _bytes = [];
 
     /// <summary>Opens the sound.</summary>
     /// <param name="settings">The sample rate and overall volume.</param>
-    public BabbleVoicePlayer(VoiceSettings settings)
+    /// <param name="lexicon">The pronunciation dictionary for formant voices, or null for the spelling rules alone.</param>
+    public BabbleVoicePlayer(VoiceSettings settings, Lexicon? lexicon = null)
     {
+        _lexicon = lexicon;
         _sampleRate = settings.SampleRate;
         _volume = settings.Volume;
         try
@@ -40,7 +43,7 @@ internal sealed class BabbleVoicePlayer : IDisposable
     /// <param name="voice">The voice that says them.</param>
     /// <returns>The time in seconds.</returns>
     public float SecondsFor(string text, VoiceProfile voice) =>
-        (float)VoiceSynthesizer.SampleCount(text, voice, _sampleRate) / _sampleRate;
+        (float)VoiceSynthesizer.SampleCount(text, voice, _sampleRate, _lexicon) / _sampleRate;
 
     /// <summary>Starts saying a line, cutting off any line still sounding.</summary>
     /// <param name="text">The words.</param>
@@ -50,13 +53,13 @@ internal sealed class BabbleVoicePlayer : IDisposable
         if (_sound is null)
             return;
 
-        int samples = VoiceSynthesizer.SampleCount(text, voice, _sampleRate);
+        int samples = VoiceSynthesizer.SampleCount(text, voice, _sampleRate, _lexicon);
         if (samples == 0)
             return;
 
         if (_bytes.Length < samples * sizeof(short))
             _bytes = new byte[samples * sizeof(short)];
-        VoiceSynthesizer.Render(text, voice, _sampleRate, _volume, MemoryMarshal.Cast<byte, short>(_bytes.AsSpan()));
+        VoiceSynthesizer.Render(text, voice, _sampleRate, _volume, MemoryMarshal.Cast<byte, short>(_bytes.AsSpan()), _lexicon);
         _sound.Stop();
         _sound.SubmitBuffer(_bytes, 0, samples * sizeof(short));
         _sound.Play();

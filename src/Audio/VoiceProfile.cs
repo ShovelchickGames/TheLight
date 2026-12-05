@@ -37,7 +37,8 @@ internal enum VoiceEngine
 /// Both engines use the pitch, the wave, the timing, the breath, the volume and the seed. Babble also uses the pitch
 /// variance (how far each letter's pitch strays), the vowel strength and the glide (how far a letter bends). Formant
 /// speech uses the variance as how far each word's pitch differs from the middle, the glide as how far a question
-/// rises, <see cref="SyllableSeconds"/> as the length of a speech sound, and ignores the vowel strength.
+/// rises, <see cref="SyllableSeconds"/> as the length of a speech sound, and ignores the vowel strength and the waveform
+/// (a formant voice has a human glottal pulse). It also uses the declination, the accent and the jitter.
 /// </remarks>
 /// <param name="BasePitchHertz">The middle pitch of the voice, in hertz. A low growl is near 90, a child's voice near 400.</param>
 /// <param name="PitchVariance">How far a letter's pitch may stray from the middle, as a part of it (0.25 is a quarter up or down). 0 is a monotone.</param>
@@ -52,6 +53,9 @@ internal enum VoiceEngine
 /// <param name="Seed">Changes which letter (or word) gets which pitch without changing the rest, so two voices with the same numbers do not sound the same.</param>
 /// <param name="Engine">How the voice turns words into sound. Babble if left out.</param>
 /// <param name="FormantScale">For formant speech, the size of the voice's throat: 1 is average, below 1 is a bigger, deeper robot and above 1 a smaller, squeakier one. Ignored by babble.</param>
+/// <param name="Declination">For formant speech, how far the pitch drifts down over a phrase, as a part of the pitch: 0 stays level, 0.2 is a natural fall, more is a weary voice. Ignored by babble.</param>
+/// <param name="Accent">For formant speech, how far the pitch lifts on a word's stressed syllable, as a part of the pitch: 0 is a flat monotone, 0.12 is natural, more is excited. Ignored by babble.</param>
+/// <param name="Jitter">For formant speech, how unevenly each cycle of the voice is timed, as a part of the cycle: 0 is a machine-perfect buzz, 0.008 is a healthy voice, 0.03 is hoarse. Ignored by babble.</param>
 internal sealed record VoiceProfile(
     float BasePitchHertz,
     float PitchVariance,
@@ -65,7 +69,10 @@ internal sealed record VoiceProfile(
     float Volume,
     int Seed = 0,
     VoiceEngine Engine = VoiceEngine.Babble,
-    float FormantScale = 1)
+    float FormantScale = 1,
+    float Declination = 0.2f,
+    float Accent = 0.12f,
+    float Jitter = 0.008f)
 {
     /// <summary>Checks that every number is in the range the synthesizer can use.</summary>
     /// <param name="name">The voice's name in the file, used in the error message.</param>
@@ -90,6 +97,9 @@ internal sealed record VoiceProfile(
         Check(Glide is >= 0 and <= 1, nameof(Glide), "0 to 1");
         Check(Volume is >= 0 and <= 1, nameof(Volume), "0 to 1");
         Check(FormantScale is >= 0.5f and <= 2, nameof(FormantScale), "0.5 to 2");
+        Check(Declination is >= 0 and <= 0.6f, nameof(Declination), "0 to 0.6");
+        Check(Accent is >= 0 and <= 0.5f, nameof(Accent), "0 to 0.5");
+        Check(Jitter is >= 0 and <= 0.05f, nameof(Jitter), "0 to 0.05");
         return this;
     }
 }
