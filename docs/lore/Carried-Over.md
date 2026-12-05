@@ -16,6 +16,7 @@ What *TheLight* starts with. Entries are marked **Canon**, **Proposed** or **Ope
 | Card sets in `AppData/Set/` (Unlimited, Alpha, Beta, The Rogue, The Dragon) and rarities, card types and six colours | Carried over unchanged |
 | The `Everwoven/` data (Lady Light is the player, replacing Dronningen, who stays in the data but is not in a match), the Zombies, Rats and Bats opponents, and `Mob-Colors.md` | Carried over as placeholders; whether they stay is Open |
 | TheLight's own story, player character, opponents and mechanics | Open |
+| Mana is now Shards: in the Shard phase each side may put one card from its hand into its Shardwell (the player drags it to their portrait), which raises the Shardwell and the shards to spend by 1 (future cards may break this rule); shards can be spent the turn they come in, and the Shardwell fills back up at the start of its side's turn; nothing grows automatically | Canon (owner, 2026-12-05) |
 | Title shown as "THE" over "LIGHT" under VEIL / LOOM | Proposed (my choice, not confirmed) |
 
-The older Open items (Mana Well, Exile, Mulligan, mob lore notes, Charm and Relic rules) are still open; see *Queen of the Darkness*'s `docs/lore/Carried-Over.md` and [Known issues](../KNOWN-ISSUES.md).
+The older Open items (Exile, Mulligan, mob lore notes, Charm and Relic rules) are still open; see *Queen of the Darkness*'s `docs/lore/Carried-Over.md` and [Known issues](../KNOWN-ISSUES.md).

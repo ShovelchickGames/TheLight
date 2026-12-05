@@ -324,7 +324,7 @@ internal sealed record FontFile(string File, float? BaselineFraction = null, flo
 /// <summary>AppData/GameBoard/GameBoard.json. Positions are in pixels of the design size.</summary>
 /// <param name="Font">The font file.</param>
 /// <param name="CardFont">The font file for words on cards.</param>
-/// <param name="ManaFont">The font file for the Mana numbers, a regular weight.</param>
+/// <param name="ShardFont">The font file for the Shards numbers, a regular weight.</param>
 /// <param name="CardFrames">The file naming the coloured card frames and where words go on them.</param>
 /// <param name="DesignWidth">The width the layout is made for.</param>
 /// <param name="DesignHeight">The height the layout is made for: the board's least height, which is its 16:9 shape.</param>
@@ -339,7 +339,7 @@ internal sealed record FontFile(string File, float? BaselineFraction = null, flo
 internal sealed record BoardSettings(
     string Font,
     string CardFont,
-    string ManaFont,
+    string ShardFont,
     string CardFrames,
     int DesignWidth,
     int DesignHeight,
@@ -402,7 +402,7 @@ internal sealed record FloatStyle(
 /// <param name="SlotOutline">The dashed outline of an empty slot.</param>
 /// <param name="PortraitRing">The rings round the portraits.</param>
 /// <param name="LifeBadge">The circle at the bottom of a portrait that shows its life.</param>
-/// <param name="ManaBadge">The curved band at the top of a portrait that shows its Mana.</param>
+/// <param name="ShardBadge">The curved band at the top of a portrait that shows its Shards.</param>
 /// <param name="PileBadges">The smaller circles beside it for the deck, discards and destroyed cards.</param>
 /// <param name="Corners">How rounded cards and slots are.</param>
 /// <param name="Card">The face of a card.</param>
@@ -422,7 +422,7 @@ internal sealed record BoardStyle(
     SlotOutline SlotOutline,
     PortraitRing PortraitRing,
     LifeBadge LifeBadge,
-    ManaBadge ManaBadge,
+    ShardBadge ShardBadge,
     PileBadges PileBadges,
     CornerStyle Corners,
     CardStyle Card,
@@ -478,18 +478,18 @@ internal sealed record LifeChangeStyle(float FadeInSeconds, float HoldSeconds, f
 internal sealed record TurnPhaseName(string Label, string? During, TipText? Tooltip = null);
 
 /// <summary>The words of a tip: the topic, shown in bold, and the description on the line below.</summary>
-/// <param name="Title">The topic, such as Mana.</param>
+/// <param name="Title">The topic, such as Shards.</param>
 /// <param name="Text">The description.</param>
 internal sealed record TipText(string Title, string Text);
 
 /// <summary>What the tip says when the pointer rests on each counter beside a portrait; the same for both sides.</summary>
-/// <param name="Mana">The mana counter, when mana is spent to cast cards.</param>
-/// <param name="ManaWell">The mana counter, when it shows the Mana Well alone.</param>
+/// <param name="Shards">The shards counter, when shards is spent to cast cards.</param>
+/// <param name="ShardWell">The shards counter, when it shows the Shardwell alone.</param>
 /// <param name="Life">The life counter.</param>
 /// <param name="Deck">The deck counter.</param>
 /// <param name="Discard">The discard counter.</param>
 /// <param name="Destroyed">The removed (destroyed) counter.</param>
-internal sealed record CounterTips(TipText Mana, TipText ManaWell, TipText Life, TipText Deck, TipText Discard, TipText Destroyed);
+internal sealed record CounterTips(TipText Shards, TipText ShardWell, TipText Life, TipText Deck, TipText Discard, TipText Destroyed);
 
 /// <summary>How the tip shown while the pointer rests on a counter or a phase looks.</summary>
 /// <param name="TextSize">The size of the words.</param>
@@ -693,14 +693,14 @@ internal sealed record BorderStyle(
     int Card, int Attacking, int Hit, int Button);
 
 /// <summary>
-/// The band at the top of a portrait that shows its Mana: it curves with the coloured ring, centred on the
+/// The band at the top of a portrait that shows its Shards: it curves with the coloured ring, centred on the
 /// ring's middle line, with rounded ends. It looks like the life badge. Sizes are design pixels.
 /// </summary>
 /// <param name="Padding">The space between the text and each end of the band, in design pixels.</param>
 /// <param name="VerticalPadding">The space between the number and each edge of the band across the ring; the band is as thick as the number's height plus twice this.</param>
 /// <param name="CornerRadius">The radius of the band's corners, in design pixels.</param>
-/// <param name="TextSize">The Mana's size.</param>
-internal sealed record ManaBadge(int Padding, int VerticalPadding, int CornerRadius, int TextSize);
+/// <param name="TextSize">The Shards's size.</param>
+internal sealed record ShardBadge(int Padding, int VerticalPadding, int CornerRadius, int TextSize);
 
 /// <summary>
 /// The deck, discard and destroyed counts, shown either as one curved band on the left of the ring (Combined,
@@ -976,8 +976,8 @@ internal sealed record BoardTiming(
 
 /// <summary>Words shown on the board. Names in {braces} are filled in by the game.</summary>
 /// <param name="Life">A side's life.</param>
-/// <param name="ManaWell">A side's Mana Well.</param>
-/// <param name="Mana">Mana left and the well, when casting spends mana.</param>
+/// <param name="ShardWell">A side's Shardwell.</param>
+/// <param name="Shards">Shards left and the well, when casting spends shards.</param>
 /// <param name="Deck">Cards left in a deck.</param>
 /// <param name="Discard">Cards in a discard pile.</param>
 /// <param name="Destroyed">Cards destroyed.</param>
@@ -1004,8 +1004,8 @@ internal sealed record BoardTiming(
 /// <param name="SortLabels">What the sort button shows for each sort key.</param>
 internal sealed record BoardText(
     string Life,
-    string ManaWell,
-    string Mana,
+    string ShardWell,
+    string Shards,
     string Deck,
     string Discard,
     string Destroyed,
@@ -1030,7 +1030,7 @@ internal sealed record BoardText(
     string OutOfCards,
     string HealSummary,
     string DrawSummary,
-    string ManaSummary,
+    string ShardSummary,
     string FrameCreature,
     string FrameRitual,
     string FrameInterrupt,

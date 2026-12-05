@@ -25,7 +25,7 @@ public class GameDataTests
         BoardSettings board = data.Load<BoardSettings>("GameBoard/GameBoard.json");
         FontFile font = data.Load<FontFile>(board.Font);
         FontFile cardFont = data.Load<FontFile>(board.CardFont);
-        FontFile manaFont = data.Load<FontFile>(board.ManaFont);
+        FontFile shardFont = data.Load<FontFile>(board.ShardFont);
         MatchSettings match = data.Load<MatchSettings>("Match.json");
 
         string[] assets =
@@ -41,7 +41,7 @@ public class GameDataTests
             .. match.Opponents.Select(opponent => opponent.Portrait),
             font.File,
             cardFont.File,
-            manaFont.File,
+            shardFont.File,
             .. board.Style.Sleep.Pieces.Select(piece => piece.Image),
         ];
         Assert.All(assets, asset => Assert.True(File.Exists(Path.Combine(Root, asset)), asset));

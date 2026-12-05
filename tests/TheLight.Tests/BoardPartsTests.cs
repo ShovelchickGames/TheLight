@@ -224,8 +224,8 @@ public class BoardPartsTests
     {
         SleepStyle style = Board().Style.Sleep with { FadeInSeconds = 1, FadeOutSeconds = 1 };
         var strong = new CardDefinition("s", "S", 1, Attack: 1, Defense: 9);
-        var rules = new GameRules(20, 5, 7, 99, 40, 40, 5, 1, 1, false, FirstSide.Player, true, NewCardsCanAttack: false,
-            false, SpellTarget.Enemy, SpellTarget.Own, false, ManaRefill.TurnEnd, BonusDuration.UntilNextTurn, true);
+        var rules = new GameRules(20, 5, 7, 99, 40, 40, 5, 0, 1, 1, false, FirstSide.Player, true, NewCardsCanAttack: false,
+            false, SpellTarget.Enemy, SpellTarget.Own, false, BonusDuration.UntilNextTurn, true);
         var match = new Match(rules, Enumerable.Repeat(strong, 40), Enumerable.Repeat(strong, 40), new Random(1));
         var fades = new SleepFades(style);
 

@@ -13,11 +13,11 @@ public class ReviewFixTests
     private static readonly string AppData = Path.Combine(AppContext.BaseDirectory, "AppData");
 
     private static readonly GameRules Rules = new(
-        StartingLife: 20, BoardSlots: 5, OpeningHandSize: 7, MaxHandSize: 99, DeckSize: 40, MaxCopies: 40, ManaWellStart: 1,
-        ManaWellIncrease: 1, CardsDrawnPerTurn: 1, CastingSpendsMana: false, FirstSide: FirstSide.Player,
+        StartingLife: 20, BoardSlots: 5, OpeningHandSize: 7, MaxHandSize: 99, DeckSize: 40, MaxCopies: 40, ShardWellStart: 1,
+        ShardCardsPerPhase: 0, ShardsPerCard: 1, CardsDrawnPerTurn: 1, CastingSpendsShards: false, FirstSide: FirstSide.Player,
         FirstSideDrawsOnFirstTurn: true, NewCardsCanAttack: true, DamageCarriesOver: false,
         DamageSpellsTarget: SpellTarget.Enemy, BonusSpellsTarget: SpellTarget.Own, ExcessDamageHitsPlayer: false, BlockersFightBack: false, AttackingTaps: false,
-        ManaRefills: ManaRefill.TurnEnd, DefenseBonusLasts: BonusDuration.UntilNextTurn, EmptyDeckLoses: true);
+        DefenseBonusLasts: BonusDuration.UntilNextTurn, EmptyDeckLoses: true);
 
     /// <summary>The settings the game ships with pass the checks added to them, and the new frame data is complete.</summary>
     [Fact]
@@ -68,7 +68,7 @@ public class ReviewFixTests
         Assert.Throws<InvalidDataException>(() => (effect with { FlightSeconds = 0 }).Validate("Fireball.json"));
     }
 
-    /// <summary>An interrupt costs what its card says even when casting does not spend mana.</summary>
+    /// <summary>An interrupt costs what its card says even when casting does not spend shards.</summary>
     [Fact]
     public void AnInterruptCostingMoreThanTheWellCannotBeCastWhenCastingSpendsNothing()
     {

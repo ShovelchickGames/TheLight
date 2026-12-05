@@ -19,3 +19,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 001 | 2026-12-05 | [Setting up from Queen of the Darkness](001-setup.md) | Queen of the Darkness's engine and content come across under the name TheLight. |
 | 002 | 2026-12-05 | [A deck for Lady Light](002-lady-light-deck.md) | Lady Light gets a 40-card White deck from the Unlimited set (and, in 003, becomes the player). |
 | 003 | 2026-12-05 | [Lady Light is the player](003-lady-light-is-the-player.md) | Match.json now names Lady Light, with her White deck, as the player instead of Dronningen. |
+| 004 | 2026-12-05 | [Mana becomes Shards](004-mana-becomes-shards.md) | Mana is Shards; a Shard phase lets each side put a card into its Shardwell; the well refills at turn start. |

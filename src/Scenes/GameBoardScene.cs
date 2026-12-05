@@ -21,7 +21,7 @@ internal sealed class GameBoardScene : IScene
     private readonly BoardSettings _settings;
     private readonly UiFont _font;
     private readonly UiFont _cardFont;
-    private readonly UiFont _manaFont;
+    private readonly UiFont _shardFont;
     private readonly CardFrameSettings _frames;
     private readonly Texture2D _arrowImage;
     private readonly CardRenderer _cards;
@@ -152,7 +152,7 @@ internal sealed class GameBoardScene : IScene
         }
         _font = new UiFont(device, data, _settings.Font);
         _cardFont = new UiFont(device, data, _settings.CardFont);
-        _manaFont = new UiFont(device, data, _settings.ManaFont);
+        _shardFont = new UiFont(device, data, _settings.ShardFont);
         _frames = data.Load<CardFrameSettings>(_settings.CardFrames);
         RaritySettings raritySettings = data.LoadRarities();
         _rarities = [.. raritySettings.Rarities.Select(style => style.Name)];
@@ -247,6 +247,17 @@ internal sealed class GameBoardScene : IScene
 
     /// <summary>True while the player may cast cards or end the turn.</summary>
     private bool PlayersMove => _match.Current == Side.Player && _match.Casting;
+
+    /// <summary>True while the player may put a card from their hand into their Shardwell.</summary>
+    private bool PlayersShardMove => _match.Current == Side.Player && _match.Phase == TurnPhase.Shard;
+
+    /// <summary>True when a point is over the player's portrait and its rings, where a card is dropped to go into the Shardwell.</summary>
+    /// <param name="point">The point in design pixels.</param>
+    private bool OverPlayerPortrait(Point point)
+    {
+        (_, float outer) = RingRadii(Side.Player);
+        return Vector2.Distance(point.ToVector2(), new Vector2(ColumnX(), PortraitCentreY(Side.Player))) <= outer;
+    }
 
     /// <inheritdoc/>
     public bool ResizableWindow => true;
@@ -454,7 +465,8 @@ internal sealed class GameBoardScene : IScene
     /// <param name="index">The card's position in the hand.</param>
     /// <returns>True for an interrupt that can be cast, or any card the player can cast on their own turn.</returns>
     private bool CanDrag(int index) => _animation is null
-        && (_match[Side.Player].Hand[index].Type == CardType.Interrupt
+        && ((PlayersShardMove && !_endingTurn && _match.CanPutInShardwell(index))
+            || _match[Side.Player].Hand[index].Type == CardType.Interrupt
             ? _match.CanCastInterrupt(Side.Player, index)
             : PlayersMove && !_endingTurn && _match.Stack.Count == 0 && _match.CanCast(index));
 
@@ -463,6 +475,17 @@ internal sealed class GameBoardScene : IScene
     private void Drop(int hand)
     {
         _dragged = null;
+        // In the Shard phase, a card let go over the player's portrait goes into the Shardwell.
+        if (PlayersShardMove && OverPlayerPortrait(_pointer) && _match.CanPutInShardwell(hand))
+        {
+            _match.PutInShardwell(hand);
+            if (hand < _raise.Count)
+                _raise.RemoveAt(hand);
+            _hovered = null;
+            _wait = TimeSpan.Zero;
+            return;
+        }
+
         if (TargetSlot(hand) is not { } slot)
             return;
 
@@ -677,6 +700,14 @@ internal sealed class GameBoardScene : IScene
 
         _wait = TimeSpan.Zero;
         _spell = null;
+        // In its Shard phase the computer puts a card into its Shardwell, then moves on at the next step.
+        if (_match.Current == Side.Opponent && _match.Phase == TurnPhase.Shard
+            && SimpleOpponent.ChooseShard(_match, _behavior) is int shard)
+        {
+            _match.PutInShardwell(shard);
+            return;
+        }
+
         if (_match.AdvanceOpponentOpeningPhase())
             return;
 
@@ -703,7 +734,7 @@ internal sealed class GameBoardScene : IScene
     {
         _font.SetTransform(transform);
         _cardFont.SetTransform(transform);
-        _manaFont.SetTransform(transform);
+        _shardFont.SetTransform(transform);
         _rounded.SetTransform(transform);
     }
 
@@ -821,15 +852,15 @@ internal sealed class GameBoardScene : IScene
         return (art / 2f + ring.Width / 2f, art / 2f + ring.Width + ring.OuterWidth);
     }
 
-    /// <summary>How thick each of the left counters' boxes is: as thick as the mana and life bands, or thicker if the widest number needs it.</summary>
+    /// <summary>How thick each of the left counters' boxes is: as thick as the shards and life bands, or thicker if the widest number needs it.</summary>
     /// <param name="words">The numbers as shown.</param>
     private float PileThickness(string[] words)
     {
         PileBadges piles = Style.PileBadges;
-        ManaBadge mana = Style.ManaBadge;
+        ShardBadge shards = Style.ShardBadge;
         int border = Style.LifeBadge.BorderWidth;
-        float like = _manaFont.CapHeightFraction * mana.TextSize + 2 * mana.VerticalPadding;
-        return MathF.Max(like, words.Max(word => _manaFont.Width(word, piles.TextSize)) + 2 * (border + 2));
+        float like = _shardFont.CapHeightFraction * shards.TextSize + 2 * shards.VerticalPadding;
+        return MathF.Max(like, words.Max(word => _shardFont.Width(word, piles.TextSize)) + 2 * (border + 2));
     }
 
     /// <summary>
@@ -860,13 +891,13 @@ internal sealed class GameBoardScene : IScene
     private int SplitY() => _splitY ??= ComputeSplitY();
 
     /// <summary>
-    /// The dividing line: halfway between the foot of the opponent's life counter and the top of the player's mana
+    /// The dividing line: halfway between the foot of the opponent's life counter and the top of the player's shards
     /// counter, so neither side crowds it.
     /// </summary>
     private int ComputeSplitY()
     {
         float opponentFoot = PortraitCentreY(Side.Opponent) + BandReach(Side.Opponent, Style.LifeBadge.TextSize, Style.LifeBadge.VerticalPadding);
-        float playerHead = PortraitCentreY(Side.Player) - BandReach(Side.Player, Style.ManaBadge.TextSize, Style.ManaBadge.VerticalPadding);
+        float playerHead = PortraitCentreY(Side.Player) - BandReach(Side.Player, Style.ShardBadge.TextSize, Style.ShardBadge.VerticalPadding);
         return (int)MathF.Round((opponentFoot + playerHead) / 2f);
     }
 
@@ -878,7 +909,7 @@ internal sealed class GameBoardScene : IScene
     {
         (float ringRadius, float outerRadius) = RingRadii(side);
         float pictureRadius = ringRadius - Style.PortraitRing.Width / 2f;
-        return Math.Max(outerRadius, pictureRadius + _manaFont.CapHeightFraction * textSize + 2 * verticalPadding);
+        return Math.Max(outerRadius, pictureRadius + _shardFont.CapHeightFraction * textSize + 2 * verticalPadding);
     }
 
     /// <summary>The End Turn button, just after the strip of phases, on the line between the two sides.</summary>
@@ -952,13 +983,13 @@ internal sealed class GameBoardScene : IScene
     private float ComputePortraitCentreY(Side side)
     {
         PanelStyle panel = Style.Panel;
-        ManaBadge manaBox = Style.ManaBadge;
+        ShardBadge shardBox = Style.ShardBadge;
         LifeBadge badge = Style.LifeBadge;
         PortraitRing ring = Style.PortraitRing;
         (float ringRadius, float outerRadius) = RingRadii(side);
         float pictureRadius = ringRadius - ring.Width / 2f;
-        float manaThickness = _manaFont.CapHeightFraction * manaBox.TextSize + 2 * manaBox.VerticalPadding;
-        float lifeThickness = _manaFont.CapHeightFraction * badge.TextSize + 2 * badge.VerticalPadding;
+        float shardThickness = _shardFont.CapHeightFraction * shardBox.TextSize + 2 * shardBox.VerticalPadding;
+        float lifeThickness = _shardFont.CapHeightFraction * badge.TextSize + 2 * badge.VerticalPadding;
         float nameRoom = panel.GapBelowPortrait + _font.CapHeightFraction * panel.NameTextSize;
         Rectangle view = Visible();
         // The player's portrait lines up with its row of slots, as the opponent's does.
@@ -966,11 +997,11 @@ internal sealed class GameBoardScene : IScene
             return PlayerSlotsTop() + Layout.SlotHeight / 2f;
 
         return side == Side.Opponent
-            ? view.Top + panel.TopMargin + panel.NameInset + Math.Max(outerRadius, pictureRadius + manaThickness) + nameRoom
+            ? view.Top + panel.TopMargin + panel.NameInset + Math.Max(outerRadius, pictureRadius + shardThickness) + nameRoom
             : view.Bottom - panel.CornerMargin - panel.NameInset - Math.Max(outerRadius, pictureRadius + lifeThickness) - nameRoom;
     }
 
-    /// <summary>Draws one side's portrait and the name under it, with its life, mana and pile counts in circles on the ring.</summary>
+    /// <summary>Draws one side's portrait and the name under it, with its life, shards and pile counts in circles on the ring.</summary>
     /// <param name="side">The side to draw.</param>
     private void DrawSidePanel(Side side)
     {
@@ -993,15 +1024,15 @@ internal sealed class GameBoardScene : IScene
         // rings and badges: the left side, and the top for the opponent or the bottom for the player.
         Rectangle view = Visible();
         float centreX = ColumnX();
-        // The mana band reaches above the ring at the top and the life badge below it. The opponent's name sits
+        // The shards band reaches above the ring at the top and the life badge below it. The opponent's name sits
         // above the band and the player's below the life badge, so each name is on the side nearer the window's edge.
-        ManaBadge manaBox = Style.ManaBadge;
-        // The mana band's inner edge sits on the picture's edge, where the coloured ring starts.
+        ShardBadge shardBox = Style.ShardBadge;
+        // The shards band's inner edge sits on the picture's edge, where the coloured ring starts.
         float pictureRadius = ringRadius - ring.Width / 2f;
-        // The mana and life bands are as thick as their numbers are tall, plus padding on each side.
-        float manaThickness = _manaFont.CapHeightFraction * manaBox.TextSize + 2 * manaBox.VerticalPadding;
-        float lifeThickness = _manaFont.CapHeightFraction * badge.TextSize + 2 * badge.VerticalPadding;
-        float above = Math.Max(outerRadius, pictureRadius + manaThickness);
+        // The shards and life bands are as thick as their numbers are tall, plus padding on each side.
+        float shardThickness = _shardFont.CapHeightFraction * shardBox.TextSize + 2 * shardBox.VerticalPadding;
+        float lifeThickness = _shardFont.CapHeightFraction * badge.TextSize + 2 * badge.VerticalPadding;
+        float above = Math.Max(outerRadius, pictureRadius + shardThickness);
         float below = Math.Max(outerRadius, pictureRadius + lifeThickness);
         float centreY = PortraitCentreY(side);
         var frame = new Rectangle((int)MathF.Round(centreX - size / 2f), (int)MathF.Round(centreY - size / 2f), size, size);
@@ -1018,10 +1049,10 @@ internal sealed class GameBoardScene : IScene
         float glowTurn = _clock / Math.Max(ring.GlowRotationSeconds, 0.001f);
         _rounded.ColorRing(_sprites, around, ring.Width, ring.OuterWidth, ring.OuterColor, ringColors,
             ring.BlendFraction, active ? ring.GlowWidth : 0, active ? ring.GlowOpacityFraction : 0, glowTurn);
-        // The life band mirrors the mana band at the bottom of the ring: its inner edge on the picture's edge,
+        // The life band mirrors the shards band at the bottom of the ring: its inner edge on the picture's edge,
         // curving with it, as long as its number plus padding.
         string life = Template.Fill(text.Life, ("value", Math.Max(0, state.Life)));
-        float lifeWidth = _manaFont.Width(life, badge.TextSize) + 2 * badge.Padding;
+        float lifeWidth = _shardFont.Width(life, badge.TextSize) + 2 * badge.Padding;
         LifeChangeStyle change = Style.LifeChange;
         (int Change, bool Flashing, float Opacity)? shown = _lifeChanges.Now(side, _clock);
         Color lifeFill = shown is { Flashing: true } flash
@@ -1029,29 +1060,29 @@ internal sealed class GameBoardScene : IScene
             : badge.Fill;
         _rounded.ArcBand(_sprites, frame.Center.ToVector2(), pictureRadius, lifeThickness, lifeWidth,
             badge.CornerRadius, badge.BorderWidth, lifeFill, badge.Border, BandSide.Bottom);
-        float lifeMidline = MidlineAcross(pictureRadius, lifeThickness, badge.BorderWidth, _manaFont.Width(life, badge.TextSize));
-        _manaFont.DrawInked(_sprites, life, frame.Center.ToVector2() + new Vector2(0, lifeMidline),
+        float lifeMidline = MidlineAcross(pictureRadius, lifeThickness, badge.BorderWidth, _shardFont.Width(life, badge.TextSize));
+        _shardFont.DrawInked(_sprites, life, frame.Center.ToVector2() + new Vector2(0, lifeMidline),
             badge.TextSize, badge.TextColor);
         // The amount gained or lost, outside the band at its right.
         if (shown is { } now)
         {
             string amount = Template.Fill(now.Change < 0 ? text.LifeLoss : text.LifeGain, ("amount", Math.Abs(now.Change)));
-            float amountWidth = _manaFont.Width(amount, change.TextSize);
-            _manaFont.DrawMiddle(_sprites, amount,
+            float amountWidth = _shardFont.Width(amount, change.TextSize);
+            _shardFont.DrawMiddle(_sprites, amount,
                 frame.Center.ToVector2() + new Vector2(lifeWidth / 2 + change.Gap + amountWidth / 2, lifeMidline),
                 change.TextSize, (now.Change < 0 ? change.LossColor : change.GainColor) * now.Opacity);
         }
-        // The mana band is the life badge's twin at the top of the ring, curving with it, as long as its text
+        // The shards band is the life badge's twin at the top of the ring, curving with it, as long as its text
         // plus a little padding at each end.
-        string mana = _match.Rules.CastingSpendsMana
-            ? Template.Fill(text.Mana, ("value", state.Mana), ("well", state.ManaWell))
-            : Template.Fill(text.ManaWell, ("value", state.ManaWell));
-        float manaWidth = _manaFont.Width(mana, manaBox.TextSize) + 2 * manaBox.Padding;
-        _rounded.ArcBand(_sprites, frame.Center.ToVector2(), pictureRadius, manaThickness, manaWidth,
-            manaBox.CornerRadius, badge.BorderWidth, badge.Fill, badge.Border);
-        _manaFont.DrawInked(_sprites, mana, frame.Center.ToVector2()
-            - new Vector2(0, MidlineAcross(pictureRadius, manaThickness, badge.BorderWidth, _manaFont.Width(mana, manaBox.TextSize))),
-            manaBox.TextSize, badge.TextColor);
+        string shards = _match.Rules.CastingSpendsShards
+            ? Template.Fill(text.Shards, ("value", state.Shards), ("well", state.ShardWell))
+            : Template.Fill(text.ShardWell, ("value", state.ShardWell));
+        float shardWidth = _shardFont.Width(shards, shardBox.TextSize) + 2 * shardBox.Padding;
+        _rounded.ArcBand(_sprites, frame.Center.ToVector2(), pictureRadius, shardThickness, shardWidth,
+            shardBox.CornerRadius, badge.BorderWidth, badge.Fill, badge.Border);
+        _shardFont.DrawInked(_sprites, shards, frame.Center.ToVector2()
+            - new Vector2(0, MidlineAcross(pictureRadius, shardThickness, badge.BorderWidth, _shardFont.Width(shards, shardBox.TextSize))),
+            shardBox.TextSize, badge.TextColor);
 
         PileBadges piles = Style.PileBadges;
         // Destroyed cards are a future mechanic, so none are counted yet.
@@ -1063,12 +1094,12 @@ internal sealed class GameBoardScene : IScene
         ];
         if (piles.Combined)
         {
-            // Three boxes at the left of the ring, one for each number, each like the mana and life bands: its
+            // Three boxes at the left of the ring, one for each number, each like the shards and life bands: its
             // inner edge on the picture's edge, curving with it, hugging its number, with the number straight and
             // centred on the band's middle line. The discards are at the left of the ring, the deck above them
             // and the destroyed cards below, a box gap apart.
             float pileThickness = PileThickness([.. counts.Select(count => count.Words)]);
-            float digit = _manaFont.CapHeightFraction * piles.TextSize;
+            float digit = _shardFont.CapHeightFraction * piles.TextSize;
             float boxLength = digit + 2 * piles.VerticalPadding;
             float pitch = boxLength + piles.BoxGap;
             foreach ((string words, int row) in counts)
@@ -1077,7 +1108,7 @@ internal sealed class GameBoardScene : IScene
                 _rounded.ArcBand(_sprites, frame.Center.ToVector2(), pictureRadius, pileThickness, boxLength,
                     piles.CornerRadius, badge.BorderWidth, badge.Fill, badge.Border, BandSide.Left, down);
                 float across = MidlineAcross(pictureRadius, pileThickness, badge.BorderWidth, 0, down);
-                _manaFont.DrawMiddle(_sprites, words, frame.Center.ToVector2() + new Vector2(-across, down),
+                _shardFont.DrawMiddle(_sprites, words, frame.Center.ToVector2() + new Vector2(-across, down),
                     piles.TextSize, badge.TextColor, pileThickness - 2 * badge.BorderWidth);
             }
         }
@@ -1107,7 +1138,7 @@ internal sealed class GameBoardScene : IScene
         if (hit)
             Outline(frame, colors.Hit, Style.Borders.Hit);
 
-        // The Opponent's name sits above the portrait, over the mana band; The Player's under the life band.
+        // The Opponent's name sits above the portrait, over the shards band; The Player's under the life band.
         float nameY = top
             ? frame.Center.Y - above - panel.GapBelowPortrait - capHeight / 2f
             : frame.Center.Y + below + panel.GapBelowPortrait + capHeight / 2f;
@@ -1118,9 +1149,9 @@ internal sealed class GameBoardScene : IScene
         if (!top && !string.IsNullOrWhiteSpace(character.Title))
         {
             float titleSize = panel.NameTextSize * panel.TitleScale;
-            float titleY = nameY + capHeight / 2f + panel.TitleGap + _manaFont.CapHeightFraction * titleSize / 2f;
+            float titleY = nameY + capHeight / 2f + panel.TitleGap + _shardFont.CapHeightFraction * titleSize / 2f;
             // In the regular-weight font, so the title is not bold like the name.
-            _manaFont.DrawMiddle(_sprites, character.Title, new Vector2(centreX, titleY), titleSize, colors.Text,
+            _shardFont.DrawMiddle(_sprites, character.Title, new Vector2(centreX, titleY), titleSize, colors.Text,
                 Layout.SidePanelWidth);
         }
     }
@@ -1402,7 +1433,7 @@ internal sealed class GameBoardScene : IScene
     }
 
     /// <summary>
-    /// Where a side's counters are, as the boxes that hold each curved band, with the tip for each: the mana band
+    /// Where a side's counters are, as the boxes that hold each curved band, with the tip for each: the shards band
     /// above the portrait, the life band below it, and the deck, discard and removed boxes at its left.
     /// </summary>
     /// <param name="side">The side.</param>
@@ -1412,25 +1443,25 @@ internal sealed class GameBoardScene : IScene
         BoardText text = _settings.Text;
         PlayerState state = _match[side];
         LifeBadge badge = Style.LifeBadge;
-        ManaBadge manaBox = Style.ManaBadge;
+        ShardBadge shardBox = Style.ShardBadge;
         PortraitRing ring = Style.PortraitRing;
         float pictureRadius = RingRadii(side).Ring - ring.Width / 2f;
         float cx = ColumnX(), cy = PortraitCentreY(side);
-        float manaThickness = _manaFont.CapHeightFraction * manaBox.TextSize + 2 * manaBox.VerticalPadding;
-        float lifeThickness = _manaFont.CapHeightFraction * badge.TextSize + 2 * badge.VerticalPadding;
+        float shardThickness = _shardFont.CapHeightFraction * shardBox.TextSize + 2 * shardBox.VerticalPadding;
+        float lifeThickness = _shardFont.CapHeightFraction * badge.TextSize + 2 * badge.VerticalPadding;
         // The ends of a band curve towards the middle: its box ends at the inner edge of its ends.
         float Inner(float halfLength) => MathF.Sqrt(MathF.Max(0, pictureRadius * pictureRadius - halfLength * halfLength));
         var areas = new List<(Rectangle, TipText)>();
 
-        string mana = _match.Rules.CastingSpendsMana
-            ? Template.Fill(text.Mana, ("value", state.Mana), ("well", state.ManaWell))
-            : Template.Fill(text.ManaWell, ("value", state.ManaWell));
-        float manaHalf = (_manaFont.Width(mana, manaBox.TextSize) + 2 * manaBox.Padding) / 2;
-        areas.Add((Box(cx - manaHalf, cy - pictureRadius - manaThickness, cx + manaHalf, cy - Inner(manaHalf)),
-            _match.Rules.CastingSpendsMana ? tips.Mana : tips.ManaWell));
+        string shards = _match.Rules.CastingSpendsShards
+            ? Template.Fill(text.Shards, ("value", state.Shards), ("well", state.ShardWell))
+            : Template.Fill(text.ShardWell, ("value", state.ShardWell));
+        float shardHalf = (_shardFont.Width(shards, shardBox.TextSize) + 2 * shardBox.Padding) / 2;
+        areas.Add((Box(cx - shardHalf, cy - pictureRadius - shardThickness, cx + shardHalf, cy - Inner(shardHalf)),
+            _match.Rules.CastingSpendsShards ? tips.Shards : tips.ShardWell));
 
         string life = Template.Fill(text.Life, ("value", Math.Max(0, state.Life)));
-        float lifeHalf = (_manaFont.Width(life, badge.TextSize) + 2 * badge.Padding) / 2;
+        float lifeHalf = (_shardFont.Width(life, badge.TextSize) + 2 * badge.Padding) / 2;
         areas.Add((Box(cx - lifeHalf, cy + Inner(lifeHalf), cx + lifeHalf, cy + pictureRadius + lifeThickness), tips.Life));
 
         PileBadges piles = Style.PileBadges;
@@ -1443,7 +1474,7 @@ internal sealed class GameBoardScene : IScene
                 Template.Fill(text.Destroyed, ("value", 0)),
             ];
             float thickness = PileThickness(words);
-            float length = _manaFont.CapHeightFraction * piles.TextSize + 2 * piles.VerticalPadding;
+            float length = _shardFont.CapHeightFraction * piles.TextSize + 2 * piles.VerticalPadding;
             float pitch = length + piles.BoxGap;
             TipText[] meanings = [tips.Deck, tips.Discard, tips.Destroyed];
             for (int row = -1; row <= 1; row++)
@@ -1484,7 +1515,7 @@ internal sealed class GameBoardScene : IScene
         foreach (string word in description.Split(' '))
         {
             string tried = line.Length == 0 ? word : $"{line} {word}";
-            if (line.Length > 0 && _manaFont.Width(tried, size) > maxWidth)
+            if (line.Length > 0 && _shardFont.Width(tried, size) > maxWidth)
             {
                 lines.Add(line);
                 line = word;
@@ -1496,9 +1527,9 @@ internal sealed class GameBoardScene : IScene
         }
 
         lines.Add(line);
-        int lineHeight = (int)MathF.Round(_manaFont.LineHeightFraction * size);
+        int lineHeight = (int)MathF.Round(_shardFont.LineHeightFraction * size);
         int titleHeight = (int)MathF.Round(_font.LineHeightFraction * size);
-        int width = (int)MathF.Ceiling(Math.Max(_font.Width(_tip.Title, size), lines.Max(row => _manaFont.Width(row, size)))) + 2 * padding;
+        int width = (int)MathF.Ceiling(Math.Max(_font.Width(_tip.Title, size), lines.Max(row => _shardFont.Width(row, size)))) + 2 * padding;
         int height = titleHeight + lines.Count * lineHeight + 2 * padding;
         Viewport view = _device.Viewport;
         int gap = (int)MathF.Round(style.PointerGap * scale);
@@ -1510,7 +1541,7 @@ internal sealed class GameBoardScene : IScene
         _rounded.Outline(_sprites, box, radius, 1, style.Border);
         _font.DrawLeft(_sprites, _tip.Title, new Vector2(x + padding, y + padding), size, style.TextColor);
         for (int i = 0; i < lines.Count; i++)
-            _manaFont.DrawLeft(_sprites, lines[i], new Vector2(x + padding, y + padding + titleHeight + i * lineHeight), size, style.TextColor);
+            _shardFont.DrawLeft(_sprites, lines[i], new Vector2(x + padding, y + padding + titleHeight + i * lineHeight), size, style.TextColor);
     }
 
     /// <summary>
@@ -1871,8 +1902,9 @@ internal sealed class GameBoardScene : IScene
     }
 
     /// <summary>True while the player may still cast a card.</summary>
-    private bool HasMoves => PlayersMove
-        && Enumerable.Range(0, _match[Side.Player].Hand.Count).Any(_match.CanCast);
+    private bool HasMoves => (PlayersMove
+        && Enumerable.Range(0, _match[Side.Player].Hand.Count).Any(_match.CanCast))
+        || (PlayersShardMove && Enumerable.Range(0, _match[Side.Player].Hand.Count).Any(_match.CanPutInShardwell));
 
     /// <summary>The arrow that flips the sort direction: just right of the sort name's button.</summary>
     /// <returns>Where the button is, in design pixels.</returns>
@@ -2348,7 +2380,7 @@ internal sealed class GameBoardScene : IScene
 
         _font.Dispose();
         _cardFont.Dispose();
-        _manaFont.Dispose();
+        _shardFont.Dispose();
         _sprites.Dispose();
         _pixel.Dispose();
         _rounded.Dispose();

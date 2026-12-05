@@ -170,7 +170,7 @@ internal sealed class CardText(Func<string, float, float> measure, BoardText _wo
             : card.DefenseBonus > 0 ? Template.Fill(text.BonusSummary, ("bonus", card.DefenseBonus))
             : card.Heal > 0 ? Template.Fill(text.HealSummary, ("heal", card.Heal))
             : card.Draw > 0 ? Template.Fill(text.DrawSummary, ("draw", card.Draw))
-            : Template.Fill(text.ManaSummary, ("mana", card.Mana));
+            : Template.Fill(text.ShardSummary, ("shards", card.Shards));
     }
 
     /// <summary>The words on a framed card's type line.</summary>

@@ -13,11 +13,11 @@ public class MatchTests
 
     /// <summary>The rules most tests use.</summary>
     internal static GameRules Rules => new(
-        StartingLife: 20, BoardSlots: 5, OpeningHandSize: 7, MaxHandSize: 99, DeckSize: 40, MaxCopies: 40, ManaWellStart: 1,
-        ManaWellIncrease: 1, CardsDrawnPerTurn: 1, CastingSpendsMana: false, FirstSide: FirstSide.Player,
+        StartingLife: 20, BoardSlots: 5, OpeningHandSize: 7, MaxHandSize: 99, DeckSize: 40, MaxCopies: 40, ShardWellStart: 1,
+        ShardCardsPerPhase: 0, ShardsPerCard: 1, CardsDrawnPerTurn: 1, CastingSpendsShards: false, FirstSide: FirstSide.Player,
         FirstSideDrawsOnFirstTurn: true, NewCardsCanAttack: true, DamageCarriesOver: false,
         DamageSpellsTarget: SpellTarget.Enemy, BonusSpellsTarget: SpellTarget.Own, ExcessDamageHitsPlayer: false, BlockersFightBack: false, AttackingTaps: false,
-        ManaRefills: ManaRefill.TurnEnd, DefenseBonusLasts: BonusDuration.UntilNextTurn, EmptyDeckLoses: true);
+        DefenseBonusLasts: BonusDuration.UntilNextTurn, EmptyDeckLoses: true);
 
     /// <summary>Starts a game in which every card of a deck is the same.</summary>
     /// <param name="rules">The rules, or <see cref="Rules"/> if <see langword="null"/>.</param>
@@ -63,7 +63,7 @@ public class MatchTests
         Assert.Equal(7, match[Side.Opponent].Hand.Count);
         Assert.Equal(32, match[Side.Player].Deck.Count);
         Assert.Equal(20, match[Side.Player].Life);
-        Assert.Equal(1, match[Side.Player].ManaWell);
+        Assert.Equal(1, match[Side.Player].ShardWell);
     }
 
     [Fact]
@@ -77,10 +77,10 @@ public class MatchTests
         match.AdvancePlayerPhase();
         Assert.Equal(TurnPhase.Draw, match.Phase);
         Assert.Equal(8, match[Side.Player].Hand.Count);
-        Assert.Equal(0, match[Side.Player].Mana);
+        Assert.Equal(1, match[Side.Player].Shards);
         match.AdvancePlayerPhase();
-        Assert.Equal(TurnPhase.Mana, match.Phase);
-        Assert.Equal(1, match[Side.Player].Mana);
+        Assert.Equal(TurnPhase.Shard, match.Phase);
+        Assert.Equal(1, match[Side.Player].Shards);
         match.AdvancePlayerPhase();
         Assert.Equal(TurnPhase.Play, match.Phase);
         match.AdvancePlayerPhase();
@@ -100,7 +100,73 @@ public class MatchTests
         Assert.Equal(TurnPhase.End, match.Phase);
         match.AdvancePlayerPhase();
         Assert.Equal(Side.Opponent, match.Current);
+        Assert.Equal(TurnPhase.Start, match.Phase);
+    }
+
+    /// <summary>
+    /// In the Shard phase a card from the hand goes into the Shardwell: the well and the shards to spend rise by one,
+    /// the shards can be spent at once, and only one card goes in per phase.
+    /// </summary>
+    [Fact]
+    public void ACardPutInTheShardwellRaisesItAndItsShardsAtOnce()
+    {
+        var match = new Match(Rules with { ShardWellStart = 0, ShardCardsPerPhase = 1, CastingSpendsShards = true },
+            Enumerable.Repeat(Weak, 40), Enumerable.Repeat(Weak, 40), new Random(1), stepPlayerPhases: true);
+        Assert.False(match.CanPutInShardwell(0));
+        match.AdvancePlayerPhase();
+        match.AdvancePlayerPhase();
+        Assert.Equal(TurnPhase.Shard, match.Phase);
+        PlayerState player = match[Side.Player];
+        Assert.Equal(0, player.ShardWell);
+        int hand = player.Hand.Count;
+
+        Assert.True(match.PutInShardwell(0));
+        Assert.Equal(hand - 1, player.Hand.Count);
+        Assert.Equal(1, player.ShardWell);
+        Assert.Equal(1, player.Shards);
+        Assert.False(match.PutInShardwell(0));
+        match.AdvancePlayerPhase();
         Assert.Equal(TurnPhase.Play, match.Phase);
+        Assert.True(match.Cast(0, 0));
+        Assert.Equal(0, player.Shards);
+        Assert.Equal(1, player.ShardWell);
+    }
+
+    /// <summary>The Shardwell fills back up when its side's turn starts, and not before.</summary>
+    [Fact]
+    public void TheShardwellFillsBackUpAtTheStartOfItsSidesTurn()
+    {
+        Match match = NewMatch(Rules with { CastingSpendsShards = true });
+        Assert.True(match.Cast(0, 0));
+        Assert.Equal(0, match[Side.Player].Shards);
+
+        FinishTurn(match);
+        Assert.Equal(Side.Opponent, match.Current);
+        Assert.Equal(0, match[Side.Player].Shards);
+
+        FinishTurn(match);
+        Assert.Equal(Side.Player, match.Current);
+        Assert.Equal(1, match[Side.Player].Shards);
+    }
+
+    /// <summary>The computer puts a card into its Shardwell in its Shard phase, and nothing is put in outside it.</summary>
+    [Fact]
+    public void TheComputerPutsACardInItsShardwellInTheShardPhase()
+    {
+        var match = new Match(Rules with { FirstSide = FirstSide.Opponent, ShardWellStart = 0, ShardCardsPerPhase = 1 },
+            Enumerable.Repeat(Weak, 40), Enumerable.Repeat(Weak, 40), new Random(1), stepPlayerPhases: true);
+        var behavior = new OpponentBehavior([CardPreference.HighestCost],
+            [SlotChoice.Destroy, SlotChoice.Open, SlotChoice.Other],
+            [DamageTarget.Destroy, DamageTarget.Survive], BoardEnd.Leftmost);
+        Assert.Null(SimpleOpponent.ChooseShard(match, behavior));
+        Assert.True(match.AdvanceOpponentOpeningPhase());
+        Assert.True(match.AdvanceOpponentOpeningPhase());
+        Assert.Equal(TurnPhase.Shard, match.Phase);
+
+        int card = SimpleOpponent.ChooseShard(match, behavior) ?? throw new InvalidOperationException("The computer chose no card.");
+        Assert.True(match.PutInShardwell(card));
+        Assert.Equal(1, match[Side.Opponent].ShardWell);
+        Assert.Null(SimpleOpponent.ChooseShard(match, behavior));
     }
 
     [Fact]
@@ -112,7 +178,7 @@ public class MatchTests
         Assert.Equal(Side.Opponent, match.Current);
         Assert.Equal(TurnPhase.Start, match.Phase);
         Assert.False(match.CanAdvancePlayerPhase);
-        foreach (TurnPhase phase in new[] { TurnPhase.Draw, TurnPhase.Mana, TurnPhase.Play })
+        foreach (TurnPhase phase in new[] { TurnPhase.Draw, TurnPhase.Shard, TurnPhase.Play })
         {
             Assert.True(match.AdvanceOpponentOpeningPhase());
             Assert.Equal(phase, match.Phase);
@@ -120,43 +186,54 @@ public class MatchTests
         Assert.False(match.AdvanceOpponentOpeningPhase());
     }
 
-    /// <summary>Each Mana Well rises only on its owner's turns.</summary>
+    /// <summary>Each Shardwell rises only when its own side puts a card into it.</summary>
     [Fact]
-    public void EachSidesWellRisesOnItsOwnTurns()
+    public void EachSidesWellRisesOnlyWhenItsOwnSidePutsACardIn()
     {
-        Match match = NewMatch();
+        Match match = NewMatch(Rules with { ShardWellStart = 0, ShardCardsPerPhase = 1 });
+        Assert.Equal(TurnPhase.Shard, match.Phase);
+        Assert.True(match.PutInShardwell(0));
+        Assert.True(match.EndShardPhase());
         FinishTurn(match);
-        Assert.Equal(1, match[Side.Opponent].ManaWell);
+        Assert.Equal(Side.Opponent, match.Current);
+        Assert.Equal(1, match[Side.Player].ShardWell);
+        Assert.Equal(0, match[Side.Opponent].ShardWell);
+        Assert.True(match.EndShardPhase());
         FinishTurn(match);
 
         Assert.Equal(Side.Player, match.Current);
-        Assert.Equal(2, match[Side.Player].ManaWell);
-        Assert.Equal(1, match[Side.Opponent].ManaWell);
+        Assert.Equal(1, match[Side.Player].ShardWell);
+        Assert.Equal(0, match[Side.Opponent].ShardWell);
     }
 
     /// <summary>A card waits until the well reaches its cost.</summary>
     [Fact]
     public void ACardCostingMoreThanTheWellCannotBeCast()
     {
-        Match match = NewMatch(player: Dear);
+        Match match = NewMatch(Rules with { ShardCardsPerPhase = 1 }, player: Dear);
+        Assert.Equal(TurnPhase.Shard, match.Phase);
+        Assert.True(match.PutInShardwell(0));
+        Assert.False(match.PutInShardwell(0));
+        Assert.True(match.EndShardPhase());
 
         Assert.False(match.Cast(0, 0));
         FinishTurn(match);
+        Assert.True(match.EndShardPhase());
         FinishTurn(match);
-        FinishTurn(match);
-        FinishTurn(match);
+        Assert.True(match.PutInShardwell(0));
+        Assert.True(match.EndShardPhase());
         Assert.True(match.Cast(0, 0));
     }
 
-    /// <summary>A second cast depends on whether casting spends mana.</summary>
-    /// <param name="spends">Whether casting spends mana.</param>
+    /// <summary>A second cast depends on whether casting spends shards.</summary>
+    /// <param name="spends">Whether casting spends shards.</param>
     /// <param name="secondCastAllowed">Whether a second card can then be cast.</param>
     [Theory]
     [InlineData(false, true)]
     [InlineData(true, false)]
     public void TheWellIsALimitUnlessCastingSpendsIt(bool spends, bool secondCastAllowed)
     {
-        Match match = NewMatch(Rules with { CastingSpendsMana = spends });
+        Match match = NewMatch(Rules with { CastingSpendsShards = spends });
 
         Assert.True(match.Cast(0, 0));
         Assert.Equal(secondCastAllowed, match.Cast(0, 1));
@@ -233,19 +310,6 @@ public class MatchTests
         Assert.Empty(FinishTurn(match));
         FinishTurn(match);
         Assert.Single(FinishTurn(match));
-    }
-
-    /// <summary>Spent mana comes back when the turn ends, not at the next one.</summary>
-    [Fact]
-    public void SpentManaReturnsAtTheEndOfTheTurn()
-    {
-        Match match = NewMatch(Rules with { CastingSpendsMana = true });
-        match.Cast(0, 0);
-        Assert.Equal(0, match[Side.Player].Mana);
-
-        FinishTurn(match);
-
-        Assert.Equal(1, match[Side.Player].Mana);
     }
 
     /// <summary>Damage stays on a card until enough has built up to destroy it.</summary>
@@ -408,7 +472,7 @@ public class MatchTests
     {
         var heal = new CardDefinition("heal", "Heal", 0, Type: CardType.Ritual, Heal: 4);
         var draw = new CardDefinition("draw", "Draw", 0, Type: CardType.Ritual, Draw: 2);
-        var grow = new CardDefinition("grow", "Grow", 0, Type: CardType.Ritual, Mana: 1);
+        var grow = new CardDefinition("grow", "Grow", 0, Type: CardType.Ritual, Shards: 1);
         Match match = new(Rules, [heal, draw, grow, .. Enumerable.Repeat(Weak, 37)], Enumerable.Repeat(Weak, 40),
             new Random(1));
         PlayerState player = match[Side.Player];
@@ -424,9 +488,9 @@ public class MatchTests
         Assert.Equal(24, player.Life);
         Assert.True(match.Cast(0, 0));
         Assert.Equal(deck - 2, player.Deck.Count);
-        int well = player.ManaWell;
+        int well = player.ShardWell;
         Assert.True(match.Cast(hand.IndexOf(grow), 0));
-        Assert.Equal(well + 1, player.ManaWell);
+        Assert.Equal(well + 1, player.ShardWell);
     }
 
     /// <summary>A creature sleeps for the rest of the turn it is cast.</summary>
@@ -490,7 +554,7 @@ public class MatchTests
         var cheap = new CardDefinition("cheap", "Cheap", Cost: 1, Attack: 1, Defense: 1);
         var better = new CardDefinition("better", "Better", Cost: 2, Attack: 2, Defense: 2);
         CardDefinition[] mixed = [.. Enumerable.Range(0, 40).Select(i => i % 2 == 0 ? cheap : better)];
-        var match = new Match(Rules with { ManaWellStart = 2 }, Enumerable.Repeat(Weak, 40), mixed, new Random(1));
+        var match = new Match(Rules with { ShardWellStart = 2 }, Enumerable.Repeat(Weak, 40), mixed, new Random(1));
         match.Cast(0, 0);
         FinishTurn(match);
         SlotChoice preferred = Enum.Parse<SlotChoice>(first);
@@ -535,6 +599,7 @@ public class MatchTests
             for (int turns = 0; spar.Phase != TurnPhase.Over; turns++)
             {
                 Assert.True(turns < 200, "The match did not end.");
+                PlayShardPhase(spar, plain);
                 // A limit, so that a cast that never runs out cannot hang the test.
                 for (int casts = 0; casts < 20 && SimpleOpponent.ChooseCast(spar, plain) is var (card, slot); casts++)
                     Assert.True(spar.Cast(card, slot));
@@ -552,6 +617,7 @@ public class MatchTests
                 for (int turns = 0; match.Phase != TurnPhase.Over; turns++)
                 {
                     Assert.True(turns < 200, "The match did not end.");
+                    PlayShardPhase(match, behavior);
                     while (SimpleOpponent.ChooseCast(match, behavior) is var (card, slot))
                         Assert.True(match.Cast(card, slot));
                     FinishTurn(match);
@@ -560,6 +626,14 @@ public class MatchTests
                 Assert.NotNull(match.Winner);
             }
         }
+    }
+
+    /// <summary>Plays a side's Shard phase, as the computer does: one card into the Shardwell, then on to casting.</summary>
+    private static void PlayShardPhase(Match match, OpponentBehavior behavior)
+    {
+        if (SimpleOpponent.ChooseShard(match, behavior) is int card)
+            Assert.True(match.PutInShardwell(card));
+        match.EndShardPhase();
     }
 
     /// <summary>The rules decide whose creatures each kind of spell goes at.</summary>
@@ -628,24 +702,6 @@ public class MatchTests
             .Message);
         Assert.Contains("Game/Flow.json", Assert.Throws<InvalidDataException>(() =>
             new FlowSettings([SceneId.Board, SceneId.Title]).Validate("Game/Flow.json")).Message);
-    }
-
-    /// <summary>Spent mana shows again as the turn ends, or only when its side's next turn starts.</summary>
-    [Theory]
-    [InlineData(true, 1)]
-    [InlineData(false, 0)]
-    public void ManaRefillsWhenTheRulesSay(bool atTurnEnd, int mana)
-    {
-        Match match = NewMatch(Rules with
-        {
-            CastingSpendsMana = true,
-            ManaRefills = atTurnEnd ? ManaRefill.TurnEnd : ManaRefill.TurnStart,
-        });
-        Assert.True(match.Cast(0, 0));
-
-        FinishTurn(match);
-
-        Assert.Equal(mana, match[Side.Player].Mana);
     }
 
     /// <summary>A defense bonus ends at its side's next turn unless the rules make it permanent.</summary>

@@ -46,7 +46,7 @@ internal enum KeywordParameter
     None,
     /// <summary>A colour, as for Ward.</summary>
     Color,
-    /// <summary>A Mana cost, as for Revive.</summary>
+    /// <summary>A Shards cost, as for Revive.</summary>
     Cost
 }
 
@@ -175,7 +175,7 @@ internal static class KeywordRules
 /// <summary>A keyword on a card: its name, and a colour or a cost where its definition asks for one.</summary>
 /// <param name="Name">The name.</param>
 /// <param name="Color">The colour, for a keyword that names one.</param>
-/// <param name="Cost">The Mana cost, for a keyword that has one.</param>
+/// <param name="Cost">The Shards cost, for a keyword that has one.</param>
 [JsonConverter(typeof(CardKeywordConverter))]
 internal sealed record CardKeyword(string Name, string? Color = null, int? Cost = null)
 {

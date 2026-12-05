@@ -50,11 +50,14 @@ internal enum FirstSide
 /// <param name="MaxHandSize">The most cards a side keeps in hand; in the End phase it discards down to this.</param>
 /// <param name="DeckSize">The number of cards a deck must hold.</param>
 /// <param name="MaxCopies">The most copies of one card a deck may hold.</param>
-/// <param name="ManaWellStart">The Mana Well on a side's first turn.</param>
-/// <param name="ManaWellIncrease">How much the well rises on each later turn.</param>
+/// <param name="ShardWellStart">The Shardwell each side has at the start of the match.</param>
+/// <param name="ShardCardsPerPhase">
+/// The most cards a side may put from its hand into its Shardwell in each Shard phase (0 for none).
+/// </param>
+/// <param name="ShardsPerCard">How much a card put into the Shardwell raises the Shardwell, and the shards to spend now.</param>
 /// <param name="CardsDrawnPerTurn">The cards drawn at the start of a turn.</param>
-/// <param name="CastingSpendsMana">
-/// True if each cast uses up mana; false if the well only limits each card's cost.
+/// <param name="CastingSpendsShards">
+/// True if each cast uses up shards; false if the well only limits each card's cost.
 /// </param>
 /// <param name="FirstSide">The side that takes the first turn.</param>
 /// <param name="FirstSideDrawsOnFirstTurn">True if the first side draws on the first turn.</param>
@@ -77,10 +80,11 @@ internal sealed record GameRules(
     int MaxHandSize,
     int DeckSize,
     int MaxCopies,
-    int ManaWellStart,
-    int ManaWellIncrease,
+    int ShardWellStart,
+    int ShardCardsPerPhase,
+    int ShardsPerCard,
     int CardsDrawnPerTurn,
-    bool CastingSpendsMana,
+    bool CastingSpendsShards,
     FirstSide FirstSide,
     bool FirstSideDrawsOnFirstTurn,
     bool NewCardsCanAttack,
@@ -88,7 +92,6 @@ internal sealed record GameRules(
     SpellTarget DamageSpellsTarget,
     SpellTarget BonusSpellsTarget,
     bool ExcessDamageHitsPlayer,
-    ManaRefill ManaRefills,
     BonusDuration DefenseBonusLasts,
     bool EmptyDeckLoses,
     bool BlockersFightBack = true,
@@ -101,15 +104,6 @@ internal enum SpellTarget
     Enemy,
     /// <summary>The caster's.</summary>
     Own
-}
-
-/// <summary>When mana spent in a turn shows in the well again.</summary>
-internal enum ManaRefill
-{
-    /// <summary>As the turn ends.</summary>
-    TurnEnd,
-    /// <summary>As that side's next turn starts.</summary>
-    TurnStart
 }
 
 /// <summary>How long a defense bonus lasts.</summary>
@@ -166,14 +160,14 @@ internal sealed record CampaignRules(CampaignStep AfterWin, CampaignStep AfterLo
 /// <param name="Subtype">The kind of creature, shown after its type on a coloured card.</param>
 /// <param name="Heal">The life a spell gives its caster.</param>
 /// <param name="Draw">The cards a spell has its caster draw.</param>
-/// <param name="Mana">The mana a spell adds to its caster's Mana Well, and to the mana they have now.</param>
+/// <param name="Shards">The shards a spell adds to its caster's Shardwell, and to the shards they have now.</param>
 /// <param name="Rarity">The card's rarity, one of those in Card/Rarities.json; none if the card has no rarity yet.</param>
 /// <param name="Keywords">The keywords a creature has, defined in Card/Keywords.json; none if it has none.</param>
 internal sealed record CardDefinition(
     string Id, string Name, int Cost, int Attack = 0, int Defense = 0,
     CardType Type = CardType.Creature, int Damage = 0, int DefenseBonus = 0,
     string? Effect = null, string? Color = null, string? Subtype = null,
-    int Heal = 0, int Draw = 0, int Mana = 0, string? Rarity = null, CardKeyword[]? Keywords = null)
+    int Heal = 0, int Draw = 0, int Shards = 0, string? Rarity = null, CardKeyword[]? Keywords = null)
 {
     /// <summary>Finds the keyword with a behaviour, if the card has it.</summary>
     /// <param name="rule">The behaviour.</param>
@@ -205,7 +199,7 @@ internal sealed record CardDefinition(
         : DefenseBonus != other.DefenseBonus ? "its defense bonus"
         : Heal != other.Heal ? "its heal"
         : Draw != other.Draw ? "its draw"
-        : Mana != other.Mana ? "its mana"
+        : Shards != other.Shards ? "its shards"
         : Color != other.Color ? "its color"
         : Subtype != other.Subtype ? "its subtype"
         : !SameKeywords(Keywords, other.Keywords) ? "its keywords"
@@ -221,8 +215,8 @@ internal sealed record CardDefinition(
     /// <exception cref="InvalidDataException">A number is missing or does not belong.</exception>
     public CardDefinition Validate(string file)
     {
-        int effects = new[] { Damage, DefenseBonus, Heal, Draw, Mana }.Count(number => number > 0);
-        bool noEffects = Damage == 0 && DefenseBonus == 0 && Heal == 0 && Draw == 0 && Mana == 0;
+        int effects = new[] { Damage, DefenseBonus, Heal, Draw, Shards }.Count(number => number > 0);
+        bool noEffects = Damage == 0 && DefenseBonus == 0 && Heal == 0 && Draw == 0 && Shards == 0;
         if (Type is CardType.Charm or CardType.Relic)
             throw new InvalidDataException(
                 $"{file}: card \"{Id}\" is a {Type.ToString().ToLowerInvariant()}, which has no rules yet. Use creature, ritual or interrupt.");
@@ -230,11 +224,11 @@ internal sealed record CardDefinition(
         bool valid = Type == CardType.Creature
             ? Defense > 0 && Attack >= 0 && noEffects
             : Attack == 0 && Defense == 0 && effects == 1
-                && Damage >= 0 && DefenseBonus >= 0 && Heal >= 0 && Draw >= 0 && Mana >= 0;
+                && Damage >= 0 && DefenseBonus >= 0 && Heal >= 0 && Draw >= 0 && Shards >= 0;
         return valid && Cost >= 0
             ? this
             : throw new InvalidDataException(
-                $"{file}: card \"{Id}\" needs a defense if it is a creature, or exactly one of damage, defenseBonus, heal, draw and mana if it is a ritual or interrupt.");
+                $"{file}: card \"{Id}\" needs a defense if it is a creature, or exactly one of damage, defenseBonus, heal, draw and shards if it is a ritual or interrupt.");
     }
 }
 /// <summary>All the cards of a game, or of any list of cards.</summary>

@@ -383,13 +383,13 @@ public class KeywordTests
 
     /// <summary>Revive is Magic's regenerate: pay to keep a creature that would be destroyed; it is tired and its damage goes.</summary>
     [Fact]
-    public void ReviveKeepsACreatureForMana()
+    public void ReviveKeepsACreatureForShards()
     {
-        GameRules spends = MatchTests.Rules with { CastingSpendsMana = true, DamageCarriesOver = true };
+        GameRules spends = MatchTests.Rules with { CastingSpendsShards = true, DamageCarriesOver = true };
         CardDefinition tough = Creature("Reviver", 1, 4, null, new CardKeyword("Revive", null, 1));
         Match match = NewMatch(spends);
         Place(match, Side.Opponent, 0, tough);
-        match[Side.Opponent].Mana = 2;
+        match[Side.Opponent].Shards = 2;
         match[Side.Opponent].Damage[0] = 2;
         Place(match, Side.Player, 0, Creature("Hitter", 9, 9));
         Place(match, Side.Player, 1, Creature("Hitter", 9, 9));
@@ -401,23 +401,23 @@ public class KeywordTests
         Assert.Equal(0, match[Side.Opponent].Damage[0]);
         Assert.True(match[Side.Opponent].Tired[0]);
         Assert.True(match.IsAsleep(Side.Opponent, 0));
-        Assert.Equal(1, match[Side.Opponent].Mana);
+        Assert.Equal(1, match[Side.Opponent].Shards);
 
-        // Paid again, once there is Mana for it.
+        // Paid again, once there is Shards for it.
         AttackResult second = match.StepBattle()!;
         Assert.True(second.BlockerRevived);
-        Assert.Equal(0, match[Side.Opponent].Mana);
+        Assert.Equal(0, match[Side.Opponent].Shards);
     }
 
-    /// <summary>A creature with no Mana to pay for its Revive is destroyed, and a tired one cannot attack until its turn begins.</summary>
+    /// <summary>A creature with no Shards to pay for its Revive is destroyed, and a tired one cannot attack until its turn begins.</summary>
     [Fact]
-    public void ReviveNeedsManaAndTiredCreaturesWait()
+    public void ReviveNeedsShardAndTiredCreaturesWait()
     {
-        GameRules spends = MatchTests.Rules with { CastingSpendsMana = true };
+        GameRules spends = MatchTests.Rules with { CastingSpendsShards = true };
         CardDefinition tough = Creature("Reviver", 1, 4, null, new CardKeyword("Revive", null, 3));
         Match match = NewMatch(spends);
         Place(match, Side.Opponent, 0, tough);
-        match[Side.Opponent].Mana = 2;
+        match[Side.Opponent].Shards = 2;
         Place(match, Side.Player, 0, Creature("Hitter", 9, 9));
         AttackResult hit = Assert.Single(Battle(match));
         Assert.True(hit.BlockerDestroyed);

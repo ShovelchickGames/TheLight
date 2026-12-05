@@ -101,6 +101,18 @@ internal static class SimpleOpponent
         return worst;
     }
 
+    /// <summary>
+    /// Chooses the card the current side puts into its Shardwell in the Shard phase: the one it would least like to cast.
+    /// </summary>
+    /// <param name="match">The game being played.</param>
+    /// <param name="behavior">How this opponent plays.</param>
+    /// <returns>The hand position, or <see langword="null"/> when no card can be put into the Shardwell.</returns>
+    public static int? ChooseShard(Match match, OpponentBehavior behavior)
+    {
+        PlayerState self = match[match.Current];
+        return self.Hand.Count > 0 && match.CanPutInShardwell(0) ? ChooseDiscard(match, behavior) : null;
+    }
+
     /// <summary>Chooses the next cast for the current side.</summary>
     /// <param name="match">The game being played.</param>
     /// <param name="behavior">How this opponent plays.</param>

@@ -8,7 +8,7 @@ internal enum TurnPhase
 {
     Start,
     Draw,
-    Mana,
+    Shards,
     /// <summary>Cards are being cast.</summary>
     Play,
     /// <summary>Cards are attacking.</summary>
@@ -35,6 +35,8 @@ internal sealed class PlayerState
     {
         _deck = [.. deck];
         Life = rules.StartingLife;
+        ShardWell = rules.ShardWellStart;
+        Shards = rules.ShardWellStart;
         Slots = new CardDefinition?[rules.BoardSlots];
         CastThisTurn = new bool[rules.BoardSlots];
         Tired = new bool[rules.BoardSlots];
@@ -46,11 +48,14 @@ internal sealed class PlayerState
     /// <summary>Life points left. A side with none has lost.</summary>
     public int Life { get; internal set; }
 
-    /// <summary>The number in this side's Mana Well. Zero until its first turn.</summary>
-    public int ManaWell { get; internal set; }
+    /// <summary>The number in this side's Shardwell: how many shards it fills back up to at the start of its turn.</summary>
+    public int ShardWell { get; internal set; }
 
-    /// <summary>Mana left to cast with this turn.</summary>
-    public int Mana { get; internal set; }
+    /// <summary>Shards left to cast with. They can be spent the turn they are added.</summary>
+    public int Shards { get; internal set; }
+
+    /// <summary>How many cards this side has put into its Shardwell in this turn's Shard phase.</summary>
+    public int ShardCardsPutThisTurn { get; internal set; }
 
     /// <summary>The cards held, oldest first.</summary>
     public IReadOnlyList<CardDefinition> Hand => _hand;
@@ -252,7 +257,7 @@ internal sealed class Match
 
     public bool CanAdvancePlayerPhase => StepPlayerPhases && _stack.Count == 0 && (Phase switch
     {
-        TurnPhase.Start or TurnPhase.Draw or TurnPhase.Mana or TurnPhase.Play or TurnPhase.Secondary => true,
+        TurnPhase.Start or TurnPhase.Draw or TurnPhase.Shard or TurnPhase.Play or TurnPhase.Secondary => true,
         TurnPhase.Battle => _battleFinished,
         TurnPhase.Cleanup => MustDiscard == 0,
         TurnPhase.End => true,
@@ -265,10 +270,10 @@ internal sealed class Match
             AdvancePhase();
     }
 
-    /// <summary>Advances one opening phase when the opponent takes the first turn.</summary>
+    /// <summary>Advances one phase of the computer's opening (Start, Draw or Shard) on a board that steps through the phases.</summary>
     public bool AdvanceOpponentOpeningPhase()
     {
-        if (Current != Side.Opponent || Phase is not (TurnPhase.Start or TurnPhase.Draw or TurnPhase.Mana)
+        if (Current != Side.Opponent || Phase is not (TurnPhase.Start or TurnPhase.Draw or TurnPhase.Shard)
             || _stack.Count != 0)
             return false;
 
@@ -285,10 +290,9 @@ internal sealed class Match
                 DrawForTurn(this[Current]);
                 break;
             case TurnPhase.Draw:
-                Phase = TurnPhase.Mana;
-                RefillForTurn(this[Current]);
+                Phase = TurnPhase.Shard;
                 break;
-            case TurnPhase.Mana:
+            case TurnPhase.Shard:
                 Phase = TurnPhase.Play;
                 break;
             case TurnPhase.Play:
@@ -301,8 +305,6 @@ internal sealed class Match
                 Phase = TurnPhase.Cleanup;
                 break;
             case TurnPhase.Cleanup:
-                if (Rules.ManaRefills == ManaRefill.TurnEnd)
-                    this[Current].Mana = this[Current].ManaWell;
                 Phase = TurnPhase.End;
                 break;
             case TurnPhase.End:
@@ -355,7 +357,7 @@ internal sealed class Match
     {
         PlayerState side = this[Current];
         if (!Casting || handIndex < 0 || handIndex >= side.Hand.Count
-            || side.Hand[handIndex].Cost > side.Mana || side.Hand[handIndex].Type == CardType.Interrupt)
+            || side.Hand[handIndex].Cost > side.Shards || side.Hand[handIndex].Type == CardType.Interrupt)
         {
             return false;
         }
@@ -375,7 +377,7 @@ internal sealed class Match
         PlayerState caster = this[side];
         if (Phase == TurnPhase.Over || handIndex < 0 || handIndex >= caster.Hand.Count
             || caster.Hand[handIndex].Type != CardType.Interrupt
-            || caster.Hand[handIndex].Cost > (Rules.CastingSpendsMana ? caster.Mana : caster.ManaWell))
+            || caster.Hand[handIndex].Cost > (Rules.CastingSpendsShards ? caster.Shards : caster.ShardWell))
         {
             return false;
         }
@@ -414,8 +416,8 @@ internal sealed class Match
         Side targetSide = TargetSideOf(side, card);
         CardDefinition? target = card.NeedsTarget ? this[targetSide].Slots[slot] : null;
         caster.TakeFromHand(handIndex);
-        if (Rules.CastingSpendsMana)
-            caster.Mana -= card.Cost;
+        if (Rules.CastingSpendsShards)
+            caster.Shards -= card.Cost;
         _stack.Add(new StackItem(side, card, targetSide, card.NeedsTarget ? slot : 0, target,
             card.NeedsTarget ? this[targetSide].Occupants[slot] : 0));
         return true;
@@ -459,8 +461,8 @@ internal sealed class Match
         else if (card.DefenseBonus > 0)
             owner.Bonus[slot] += card.DefenseBonus;
         self.Life += card.Heal;
-        self.ManaWell += card.Mana;
-        self.Mana += card.Mana;
+        self.ShardWell += card.Shards;
+        self.Shards += card.Shards;
         for (int i = 0; i < card.Draw; i++)
         {
             if (!self.Draw() && Rules.EmptyDeckLoses)
@@ -538,8 +540,8 @@ internal sealed class Match
         CardDefinition card = side.Hand[handIndex];
         bool spell = card.IsSpell;
         side.TakeFromHand(handIndex);
-        if (Rules.CastingSpendsMana)
-            side.Mana -= card.Cost;
+        if (Rules.CastingSpendsShards)
+            side.Shards -= card.Cost;
 
         if (spell)
         {
@@ -637,7 +639,7 @@ internal sealed class Match
 
     /// <summary>
     /// Keeps a creature that would be destroyed if it has Revive and its side can pay for it, as Magic's regenerate does:
-    /// the Mana is spent, its damage is removed, and it is tired. It may be paid again for each time it would be destroyed.
+    /// the Shards is spent, its damage is removed, and it is tired. It may be paid again for each time it would be destroyed.
     /// </summary>
     /// <param name="owner">The side the creature belongs to.</param>
     /// <param name="slot">The creature's slot.</param>
@@ -647,11 +649,11 @@ internal sealed class Match
         if (owner.Slots[slot]!.KeywordOf(KeywordRule.Revive)?.Cost is not { } cost)
             return false;
 
-        if (cost > (Rules.CastingSpendsMana ? owner.Mana : owner.ManaWell))
+        if (cost > (Rules.CastingSpendsShards ? owner.Shards : owner.ShardWell))
             return false;
 
-        if (Rules.CastingSpendsMana)
-            owner.Mana -= cost;
+        if (Rules.CastingSpendsShards)
+            owner.Shards -= cost;
         owner.Damage[slot] = 0;
         owner.Tired[slot] = true;
         return true;
@@ -813,9 +815,7 @@ internal sealed class Match
             return null;
         }
 
-        // Otherwise the spent mana shows until this side's next turn fills the well.
-        if (Rules.ManaRefills == ManaRefill.TurnEnd)
-            attacker.Mana = attacker.ManaWell;
+        // The spent shards show until this side's next turn fills the Shardwell.
         // The End phase: a side with too many cards discards before the turn passes.
         if (attacker.Hand.Count > HandLimit)
         {
@@ -865,19 +865,56 @@ internal sealed class Match
         Array.Clear(side.Tired);
         if (Rules.DefenseBonusLasts == BonusDuration.UntilNextTurn)
             EndBonuses(side);
-        bool showOpening = _stepPlayerPhases && (Current == Side.Player || _turnsStarted == 0);
-        Phase = showOpening ? TurnPhase.Start : TurnPhase.Play;
-        if (!showOpening)
+        side.ShardCardsPutThisTurn = 0;
+        // The Shardwell fills back up at the start of its side's turn.
+        side.Shards = side.ShardWell;
+        // A board that steps through the phases shows every turn's opening, the computer's too.
+        if (_stepPlayerPhases)
         {
-            RefillForTurn(side);
-            DrawForTurn(side);
+            Phase = TurnPhase.Start;
+            return;
         }
+
+        DrawForTurn(side);
+        // Without a Shard phase to take, the turn goes straight to casting.
+        Phase = Rules.ShardCardsPerPhase > 0 ? TurnPhase.Shard : TurnPhase.Play;
     }
 
-    private void RefillForTurn(PlayerState side)
+    /// <summary>Checks whether the current side may put a card from its hand into its Shardwell now.</summary>
+    /// <param name="handIndex">The card's position in the hand.</param>
+    /// <returns><see langword="true"/> in the Shard phase, while this side has put fewer cards than the rules allow.</returns>
+    public bool CanPutInShardwell(int handIndex) => Phase == TurnPhase.Shard && _stack.Count == 0
+        && handIndex >= 0 && handIndex < this[Current].Hand.Count
+        && this[Current].ShardCardsPutThisTurn < Rules.ShardCardsPerPhase;
+
+    /// <summary>
+    /// Puts a card from the current side's hand into its Shardwell: the Shardwell, and the shards to spend now,
+    /// rise by <see cref="GameRules.ShardsPerCard"/>.
+    /// </summary>
+    /// <param name="handIndex">The card's position in the hand.</param>
+    /// <returns><see langword="true"/> if the card went into the Shardwell.</returns>
+    public bool PutInShardwell(int handIndex)
     {
-        side.ManaWell = side.ManaWell == 0 ? Rules.ManaWellStart : side.ManaWell + Rules.ManaWellIncrease;
-        side.Mana = side.ManaWell;
+        if (!CanPutInShardwell(handIndex))
+            return false;
+
+        PlayerState side = this[Current];
+        side.TakeFromHand(handIndex);
+        side.ShardCardsPutThisTurn++;
+        side.ShardWell += Rules.ShardsPerCard;
+        side.Shards += Rules.ShardsPerCard;
+        return true;
+    }
+
+    /// <summary>Ends the Shard phase of a board that does not step through the phases, and goes on to casting.</summary>
+    /// <returns><see langword="true"/> if the Shard phase was ended.</returns>
+    public bool EndShardPhase()
+    {
+        if (Phase != TurnPhase.Shard || _stack.Count != 0)
+            return false;
+
+        Phase = TurnPhase.Play;
+        return true;
     }
 
     private void DrawForTurn(PlayerState side)
