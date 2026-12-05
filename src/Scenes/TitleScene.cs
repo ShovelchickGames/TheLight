@@ -9,25 +9,24 @@ using TheLight.Data;
 namespace TheLight.Scenes;
 
 /// <summary>
-/// The game title, its lines of words, each centred above the next, with a sound as it appears. The Play button and the
-/// menu buttons beside it in one row (Deckbuilder and Collection, then placeholders for Settings and Quit) follow after a pause, or at once
-/// on a click.
+/// The game title, its lines of words, each centred above the next, with a sound as it appears. The row of buttons
+/// (Play, Deckbuilder, Collection, Settings and Quit) follows after a pause, or at once on a click.
 /// </summary>
 internal sealed class TitleScene : IScene
 {
     private readonly GraphicsDevice _device;
     private readonly Func<IScene> _next;
     private readonly Func<IScene>? _collection;
-    private readonly UiFont? _menuFont;
+    private readonly UiFont _menuFont;
     private readonly TitleSettings _settings;
     private readonly SpriteBatch _sprites;
     // The words are trimmed to their letters and drawn at their relative sizes
     // (see Game/TitleScreen/TitleScreenArt.json), with a separate scale for the header.
     private readonly Texture2D[] _words;
-    private readonly Texture2D _playButton;
     private readonly SoundEffect? _appearanceSound;
     private readonly Texture2D _pixelTexture;
     private bool _hasDrawnTitle;
+    private bool _quitRequested;
     private TimeSpan _time;
 
     /// <summary>Loads the title screen.</summary>
@@ -47,14 +46,12 @@ internal sealed class TitleScene : IScene
         _pixelTexture = new Texture2D(device, 1, 1);
         _pixelTexture.SetData([Color.White]);
         _words = [.. _settings.WordImages.Select(image => data.LoadTexture(device, image))];
-        _playButton = data.LoadTexture(device, _settings.PlayButton.Image);
         if (_settings.AppearanceSound is { } sound)
             _appearanceSound = data.LoadSound(sound);
-        if (_settings.MenuButtons is { } menu)
-            _menuFont = new UiFont(device, data, menu.Font);
+        _menuFont = new UiFont(device, data, _settings.MenuButtons.Font);
         if (returning)
         {
-            _time = TimeSpan.FromSeconds(_settings.PlayButton.DelaySeconds);
+            _time = TimeSpan.FromSeconds(_settings.MenuButtons.DelaySeconds);
             _hasDrawnTitle = true;
         }
     }
@@ -67,25 +64,54 @@ internal sealed class TitleScene : IScene
         {
             // An early click only brings up the button; it takes another to press it.
             if (!ButtonShown)
-                _time = TimeSpan.FromSeconds(_settings.PlayButton.DelaySeconds);
-            else if (Arrange().Button.Contains(input.Pointer))
-                return _next();
-            else if (MenuAreas().FirstOrDefault(entry => entry.Area.Contains(input.Pointer)) is { Button: { } pressed }
-                && pressed.Action == TitleAction.Collection && _collection is not null)
-                return _collection();
+                _time = TimeSpan.FromSeconds(_settings.MenuButtons.DelaySeconds);
+            else
+            {
+                MenuButton[] buttons = _settings.MenuButtons.Buttons;
+                Rectangle[] areas = Arrange().Buttons;
+                for (int index = 0; index < buttons.Length; index++)
+                {
+                    if (!areas[index].Contains(input.Pointer))
+                        continue;
+
+                    return buttons[index].Action switch
+                    {
+                        TitleAction.Play => _next(),
+                        TitleAction.Collection when _collection is not null => _collection(),
+                        TitleAction.Quit => RequestQuit(),
+                        _ => this,
+                    };
+                }
+            }
         }
 
         return this;
     }
 
-    /// <summary>True once the Play button has appeared.</summary>
-    private bool ButtonShown => _time >= TimeSpan.FromSeconds(_settings.PlayButton.DelaySeconds);
+    /// <inheritdoc/>
+    public bool TakeQuitRequest()
+    {
+        bool requested = _quitRequested;
+        _quitRequested = false;
+        return requested;
+    }
+
+    /// <summary>Notes that the Quit button was pressed.</summary>
+    /// <returns>This scene, which stays until the game answers the request.</returns>
+    private TitleScene RequestQuit()
+    {
+        _quitRequested = true;
+        return this;
+    }
+
+    /// <summary>True once the buttons have appeared.</summary>
+    private bool ButtonShown => _time >= TimeSpan.FromSeconds(_settings.MenuButtons.DelaySeconds);
 
     // Where the title and the button go in the current window.
-    /// <summary>Works out where the title and the button go in the current window.</summary>
-    /// <returns>The title's scale, top and word gap, and the button's area.</returns>
+    /// <summary>Works out where the title and the buttons go in the current window.</summary>
+    /// <returns>The title's scale, top and word gap, and the area of each button.</returns>
     private (float HeaderScale, float HeaderTop, float HeaderGap, float TitleScale, float TitleTop,
-        float TitleGap, Rectangle Button) Arrange()
+        float TitleGap, Rectangle[] Buttons) Arrange()
     {
         Viewport view = _device.Viewport;
         int headerCount = Math.Clamp(_settings.HeaderWordCount, 0, _words.Length);
@@ -119,58 +145,10 @@ internal sealed class TitleScene : IScene
             titleTop = Math.Max(titleAreaTop, (view.Height - titleHeight * titleScale) / 2);
         }
 
-        PlayButtonSettings button = _settings.PlayButton;
         float titleBottom = titleTop + (title.Sum(word => word.Height) + titleGap * Math.Max(0, title.Length - 1)) * titleScale;
-        float space = view.Height - titleBottom;
-        float height = Math.Min(view.Height * button.HeightFraction, space * button.MaxSpaceFraction);
-        float width = height * _playButton.Width / _playButton.Height;
-        float rowWidth = width;
-        if (_settings.MenuButtons is { } menu && _menuFont is not null)
-        {
-            // Play and the menu buttons share one row, centred, and shrink together to fit the window's width.
-            rowWidth += MenuWidths((int)height).Sum() + menu.Buttons.Length * menu.GapFraction * height;
-            float scale = Math.Min(1, view.Width * menu.MaxRowWidthFraction / rowWidth);
-            height *= scale;
-            width *= scale;
-            rowWidth *= scale;
-        }
-
-        var bounds = new Rectangle((int)((view.Width - rowWidth) / 2), (int)(titleBottom + (space - height) / 2),
-            (int)width, (int)height);
-        return (headerScale, headerTop, headerGap, titleScale, titleTop, titleGap, bounds);
-    }
-
-    /// <summary>Works out the widths of the menu buttons for a Play button of the given height.</summary>
-    /// <param name="playHeight">The Play button's height in pixels.</param>
-    /// <returns>Each menu button's width, from the left; empty if the screen has no menu buttons.</returns>
-    private float[] MenuWidths(int playHeight)
-    {
-        if (_settings.MenuButtons is not { } menu || _menuFont is null)
-            return [];
-
-        float height = playHeight * menu.HeightFraction;
-        return [.. menu.Buttons.Select(button => _menuFont.Width(button.Text, height * 0.55f) + height)];
-    }
-
-    /// <summary>Where the menu buttons go: in the Play button's row, to its right.</summary>
-    /// <returns>Each button and its area, from the left; empty if the screen has no menu buttons.</returns>
-    private IEnumerable<(MenuButton Button, Rectangle Area)> MenuAreas()
-    {
-        if (_settings.MenuButtons is not { } menu || _menuFont is null)
-            yield break;
-
-        Rectangle play = Arrange().Button;
-        int height = (int)(play.Height * menu.HeightFraction);
-        int gap = (int)(play.Height * menu.GapFraction);
-        float[] widths = MenuWidths(play.Height);
-        int left = play.Right;
-        for (int index = 0; index < widths.Length; index++)
-        {
-            left += gap;
-            yield return (menu.Buttons[index],
-                new Rectangle(left, play.Center.Y - height / 2, (int)widths[index], height));
-            left += (int)widths[index];
-        }
+        Rectangle[] buttons = TitleButtonRow.Layout(_settings.MenuButtons, view.Width, view.Height, titleBottom,
+            _menuFont.Width);
+        return (headerScale, headerTop, headerGap, titleScale, titleTop, titleGap, buttons);
     }
 
     /// <inheritdoc/>
@@ -178,7 +156,7 @@ internal sealed class TitleScene : IScene
     {
         Viewport view = _device.Viewport;
         (float headerScale, float headerTop, float headerGap, float titleScale, float titleTop,
-            float titleGap, Rectangle button) = Arrange();
+            float titleGap, Rectangle[] buttons) = Arrange();
 
         _device.Clear(_settings.BackgroundColor);
         _sprites.Begin(samplerState: SamplerState.LinearClamp);
@@ -187,16 +165,13 @@ internal sealed class TitleScene : IScene
 
         if (ButtonShown)
         {
-            DrawCentred(_playButton, button.Y, (float)button.Height / _playButton.Height);
-            if (_settings.MenuButtons is { } menu && _menuFont is not null)
+            MenuButtonsSettings menu = _settings.MenuButtons;
+            _menuFont.SetTransform(Matrix.Identity);
+            for (int index = 0; index < buttons.Length; index++)
             {
-                _menuFont.SetTransform(Matrix.Identity);
-                foreach ((MenuButton menuButton, Rectangle area) in MenuAreas())
-                {
-                    _sprites.Draw(_pixelTexture, area, menu.Fill);
-                    _menuFont.DrawMiddle(_sprites, menuButton.Text, area.Center.ToVector2(), area.Height * 0.55f,
-                        menu.TextColor, area.Width * 0.9f);
-                }
+                _sprites.Draw(_pixelTexture, buttons[index], menu.Fill);
+                _menuFont.DrawMiddle(_sprites, menu.Buttons[index].Text, buttons[index].Center.ToVector2(),
+                    buttons[index].Height * TitleButtonRow.TextHeightFraction, menu.TextColor, buttons[index].Width * 0.9f);
             }
         }
 
@@ -229,6 +204,6 @@ internal sealed class TitleScene : IScene
     {
         _sprites.Dispose();
         _pixelTexture.Dispose();
-        _menuFont?.Dispose();
+        _menuFont.Dispose();
     }
 }

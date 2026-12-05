@@ -1,4 +1,4 @@
 {
-  "scenes": [ "StudioLogo", "Title", "Board" ],
-  "questions": { "Title": "exit", "Board": "forfeit" }
+  "scenes": [ "StudioLogo", "Title", "Town" ],
+  "questions": { "Title": "exit", "Town": "leaveTown" }
 }

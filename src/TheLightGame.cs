@@ -405,17 +405,15 @@ public class TheLightGame : Game
 
         // The quit key first closes what a scene has open, such as an enlarged card. A press that finds nothing
         // open asks the scene's question, such as whether to give up the match, or if it has none ends the game; so
-        // does the window's Close button.
+        // does the window's Close button, which therefore asks to forfeit on the board.
         bool quitDown = _input.Quit.IsDown(keyboard, gamePad);
         bool quitPressed = quitDown && !_quitWasDown && !asking;
         bool closesFirst = quitPressed && _scene is { ClosesOnQuit: true };
         bool closeAsked = WindowLimits.TakeCloseRequest() && !asking;
         if ((quitPressed && !closesFirst) || closeAsked)
         {
-            // The Close button asks only a question whose yes leaves the game; any other it answers by leaving.
+            // The Close button asks the same question as the quit key: on the board whether to forfeit, on the title screen whether to exit.
             string? asked = _scene is null ? null : _flow!.QuestionFor(_scene);
-            if (closeAsked && asked is not null && _dialog!.ActionOf(asked) != DialogAction.ExitGame)
-                asked = null;
             if (asked is not null)
                 _dialog!.Open(asked);
             else
@@ -452,6 +450,15 @@ public class TheLightGame : Game
             IScene next = scene.Update(gameTime.ElapsedGameTime,
                 new SceneInput(skipDown && !_skipWasDown, mouse.Position, clickDown && !_clickWasDown, clickDown,
                     rightDown && !_rightWasDown, closesFirst));
+            if (next == scene && scene.TakeQuitRequest())
+            {
+                // The Quit button asks what the quit key would on this screen.
+                if (_flow!.QuestionFor(scene) is { } quitQuestion)
+                    _dialog!.Open(quitQuestion);
+                else
+                    Exit();
+            }
+
             if (next != scene)
             {
                 if (next.ResizableWindow && !scene.ResizableWindow)

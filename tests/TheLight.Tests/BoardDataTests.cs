@@ -1,5 +1,5 @@
-// 261203_code
-// 261203_documentation
+// 261205_code
+// 261205_documentation
 
 using TheLight.Data;
 using Xunit;
@@ -55,20 +55,21 @@ public class BoardDataTests
     }
 
     /// <summary>
-    /// The game asks before giving up a match and before leaving from the title screen: both questions have words
-    /// and buttons in data, as do the keys that answer them.
+    /// Play opens the town, and the town, match and title questions have words and buttons in data.
     /// </summary>
     [Fact]
     public void TheQuestionsTheGameAsksAreInData()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
         DialogSettings dialog = data.Load<DialogSettings>("Game/Dialog.json");
-        // Every question a screen asks is written, and the board's gives the match up while the title's leaves the game.
         FlowSettings flow = data.Load<FlowSettings>("Game/Flow.json");
         Assert.All(flow.Questions!.Values, name => Assert.True(dialog.Dialogs.ContainsKey(name), name));
-        Assert.Equal(DialogAction.ReturnToTitle, dialog.Dialogs[flow.Questions[SceneId.Board]].OnConfirm);
+        Assert.Equal(SceneId.Town, flow.Scenes[Array.IndexOf(flow.Scenes, SceneId.Title) + 1]);
+        Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "AppData", "Game", "Town", "Town.png")));
+        Assert.Equal(DialogAction.ReturnToTitle, dialog.Dialogs[flow.Questions[SceneId.Town]].OnConfirm);
+        Assert.Equal(DialogAction.ReturnToTitle, dialog.Dialogs["forfeit"].OnConfirm);
         Assert.Equal(DialogAction.ExitGame, dialog.Dialogs[flow.Questions[SceneId.Title]].OnConfirm);
-        Assert.All(new[] { "forfeit", "exit" }, name =>
+        Assert.All(new[] { "leaveTown", "forfeit", "exit" }, name =>
         {
             DialogText words = dialog.Dialogs[name];
             Assert.False(string.IsNullOrWhiteSpace(words.Message));
@@ -76,6 +77,7 @@ public class BoardDataTests
         });
         Assert.Contains("forfeit", dialog.Dialogs["forfeit"].Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("exit", dialog.Dialogs["exit"].Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("title screen", dialog.Dialogs["forfeit"].Message, StringComparison.OrdinalIgnoreCase);
         Assert.True(dialog.Panel.Width > 2 * dialog.Button.Width + dialog.Button.Gap);
 
         InputSettings input = data.Load<InputSettings>("Game/Input.json");

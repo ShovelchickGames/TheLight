@@ -169,8 +169,7 @@ internal sealed record DungineSettings(
 /// <param name="HeaderWidthFraction">The header's maximum width as a part of the window's.</param>
 /// <param name="HeaderMaxHeightFraction">The header's maximum height as a part of the window's.</param>
 /// <param name="HeaderTitleGapFraction">The gap between the header and title as a part of the window's height.</param>
-/// <param name="PlayButton">The Play button.</param>
-/// <param name="MenuButtons">The buttons in a row with the Play button, to its right, or none if left out.</param>
+/// <param name="MenuButtons">The row of buttons under the title.</param>
 /// <param name="AppearanceSound">Optional WAV file played when the title appears.</param>
 internal sealed record TitleSettings(
     Color BackgroundColor,
@@ -178,22 +177,13 @@ internal sealed record TitleSettings(
     float WidestWordWidthFraction,
     float MaxHeightFraction,
     float WordGapFraction,
-    PlayButtonSettings PlayButton,
+    MenuButtonsSettings MenuButtons,
     string? AppearanceSound = null,
-    MenuButtonsSettings? MenuButtons = null,
     int HeaderWordCount = 0,
     float HeaderTopFraction = 0.04f,
     float HeaderWidthFraction = 0.6f,
     float HeaderMaxHeightFraction = 0.22f,
     float HeaderTitleGapFraction = 0.04f);
-
-/// <summary>The Play button on the title screen.</summary>
-/// <param name="Image">The button's image.</param>
-/// <param name="DelaySeconds">How long the title shows before the button appears.</param>
-/// <param name="HeightFraction">The button's height as a part of the window's.</param>
-/// <param name="MaxSpaceFraction">The most of the space under the title the button may take.</param>
-internal sealed record PlayButtonSettings(
-    string Image, float DelaySeconds, float HeightFraction, float MaxSpaceFraction);
 
 /// <summary>What pressing a title-screen menu button does.</summary>
 internal enum TitleAction
@@ -201,8 +191,14 @@ internal enum TitleAction
     /// <summary>Nothing yet: the button is a placeholder.</summary>
     None,
 
+    /// <summary>Starts the game: leads to the screen after the title screen in <c>Game/Flow.json</c>.</summary>
+    Play,
+
     /// <summary>Opens the Collection screen.</summary>
     Collection,
+
+    /// <summary>Asks to leave the game, with the question Esc asks on this screen (<c>Game/Flow.json</c>).</summary>
+    Quit,
 }
 
 /// <summary>One button of the title screen's menu.</summary>
@@ -210,16 +206,19 @@ internal enum TitleAction
 /// <param name="Action">What pressing it does; left out, it does nothing yet.</param>
 internal sealed record MenuButton(string Text, TitleAction Action = TitleAction.None);
 
-/// <summary>The buttons beside the Play button on the title screen, in one row with it, drawn in the style of the Play button.</summary>
+/// <summary>The row of buttons on the title screen: Play and the others, all of one size and style.</summary>
 /// <param name="Font">The font file of the words.</param>
-/// <param name="HeightFraction">Each button's height as a part of the Play button's.</param>
-/// <param name="GapFraction">The gap to the left of each button as a part of the Play button's height.</param>
-/// <param name="MaxRowWidthFraction">The most of the window's width the whole row, Play included, may take.</param>
+/// <param name="DelaySeconds">How long the title shows before the buttons appear.</param>
+/// <param name="HeightFraction">Each button's height as a part of the window's.</param>
+/// <param name="MaxSpaceFraction">The most of the space under the title the buttons' height may take.</param>
+/// <param name="GapFraction">The gap between buttons as a part of a button's height.</param>
+/// <param name="MaxRowWidthFraction">The most of the window's width the whole row may take.</param>
 /// <param name="Fill">The buttons' colour.</param>
 /// <param name="TextColor">The words' colour.</param>
 /// <param name="Buttons">The buttons, from the left.</param>
 internal sealed record MenuButtonsSettings(
-    string Font, float HeightFraction, float GapFraction, float MaxRowWidthFraction, Color Fill, Color TextColor, MenuButton[] Buttons);
+    string Font, float DelaySeconds, float HeightFraction, float MaxSpaceFraction, float GapFraction,
+    float MaxRowWidthFraction, Color Fill, Color TextColor, MenuButton[] Buttons);
 
 /// <summary>AppData/Game/Collection/Collection.json</summary>
 /// <param name="BackgroundColor">The screen's colour.</param>
@@ -261,7 +260,9 @@ internal enum SceneId
     /// <summary>The title screen.</summary>
     Title,
     /// <summary>The card battles.</summary>
-    Board
+    Board,
+    /// <summary>The starting town.</summary>
+    Town
 }
 
 /// <summary>AppData/Game/Flow.json</summary>
@@ -272,14 +273,15 @@ internal enum SceneId
 /// </param>
 internal sealed record FlowSettings(SceneId[] Scenes, Dictionary<SceneId, string>? Questions = null)
 {
-    /// <summary>Checks that the screens end on the board, which nothing leads on from.</summary>
+    /// <summary>Checks that the flow ends at a screen that does not advance.</summary>
     /// <param name="file">The file named in the error.</param>
     /// <returns>These settings.</returns>
-    /// <exception cref="InvalidDataException">The board is not the last screen, or appears twice, or a question is for a screen not listed.</exception>
+    /// <exception cref="InvalidDataException">A Town or Board screen appears before the end, the flow lacks a final screen, or a question names an unlisted screen.</exception>
     public FlowSettings Validate(string file)
     {
-        if (Scenes.Length == 0 || Array.IndexOf(Scenes, SceneId.Board) != Scenes.Length - 1)
-            throw new InvalidDataException($"{file}: \"scenes\" must end with Board, and list it only there.");
+        if (Scenes.Length == 0 || Scenes[^1] is not (SceneId.Town or SceneId.Board)
+            || Array.FindIndex(Scenes, scene => scene is SceneId.Town or SceneId.Board) != Scenes.Length - 1)
+            throw new InvalidDataException($"{file}: Town or Board must appear as the final screen only.");
 
         foreach (SceneId scene in (IEnumerable<SceneId>?)Questions?.Keys ?? [])
         {

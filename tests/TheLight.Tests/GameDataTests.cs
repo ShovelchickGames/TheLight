@@ -36,7 +36,6 @@ public class GameDataTests
             dungine.Sound,
             .. title.WordImages,
             Assert.IsType<string>(title.AppearanceSound),
-            title.PlayButton.Image,
             match.Player.Portrait,
             .. match.Opponents.Select(opponent => opponent.Portrait),
             font.File,

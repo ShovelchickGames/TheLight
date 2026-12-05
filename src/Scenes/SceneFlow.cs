@@ -42,6 +42,7 @@ internal sealed class SceneFlow(GraphicsDevice device, GameData data, FlowSettin
             // The Collection leads back to the title, which then shows its buttons at once.
             SceneId.Title => new TitleScene(device, data, Next,
                 () => new CollectionScene(device, data, () => Create(index, returning: true)), returning),
+            SceneId.Town => new TownScene(device, data),
             SceneId.Board => new GameBoardScene(device, data),
             _ => throw new InvalidDataException($"Game/Flow.json names an unknown screen: {flow.Scenes[index]}."),
         };

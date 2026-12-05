@@ -1,5 +1,5 @@
-// 261203_code
-// 261203_documentation
+// 261205_code
+// 261205_documentation
 
 using Microsoft.Xna.Framework;
 
@@ -44,6 +44,13 @@ internal interface IScene : IDisposable
 
     /// <summary>Draws the scene.</summary>
     void Draw();
+
+    /// <summary>
+    /// Takes a request, made on the last update, to leave the game, such as the title screen's Quit button. The game
+    /// then asks the screen's question, as for the quit key, or ends at once if the screen has none.
+    /// </summary>
+    /// <returns>True once for each request.</returns>
+    bool TakeQuitRequest() => false;
 
     /// <summary>Pauses resources that keep running while scene updates are suspended.</summary>
     void Pause() { }

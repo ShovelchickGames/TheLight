@@ -28,3 +28,5 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 010 | 2026-12-05 | [Robotic formant speech](010-formant-speech.md) | A second voice engine: text becomes speech sounds by spelling rules and is spoken by a formant synthesizer, so the words can be understood; each voice picks babble or formant. |
 | 011 | 2026-12-05 | [A more human formant voice](011-human-formant-voice.md) | Glottal pulse with jitter and breath, stress, phrase melody, rhythm, coarticulation and a pronunciation dictionary in AppData make the formant voice sound more like a person. |
 | 012 | 2026-12-05 | [Five buttons on the title screen](012-title-screen-buttons.md) | Play, Deckbuilder, Collection, Settings and Quit buttons, defined in TitleScreen.json. |
+| 013 | 2026-12-05 | [The Close button asks to forfeit on the board](013-close-button-asks-to-forfeit.md) | The window's Close button asks the screen's own question: forfeit on the board, exit on the title screen. |
+| 014 | 2026-12-05 | [The starting town](014-starting-town.md) | Play opens the town artwork, which scales to fit the window. |
