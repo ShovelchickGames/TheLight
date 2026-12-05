@@ -469,9 +469,9 @@ internal sealed class GameBoardScene : IScene
     /// <returns>True for an interrupt that can be cast, or any card the player can cast on their own turn.</returns>
     private bool CanDrag(int index) => _animation is null
         && ((PlayersShardMove && !_endingTurn && _match.CanPutInShardwell(index))
-            || _match[Side.Player].Hand[index].Type == CardType.Interrupt
-            ? _match.CanCastInterrupt(Side.Player, index)
-            : PlayersMove && !_endingTurn && _match.Stack.Count == 0 && _match.CanCast(index));
+            || (_match[Side.Player].Hand[index].Type == CardType.Interrupt
+                ? _match.CanCastInterrupt(Side.Player, index)
+                : PlayersMove && !_endingTurn && _match.Stack.Count == 0 && _match.CanCast(index)));
 
     /// <summary>Casts the dragged card if it was let go over a valid slot; otherwise it returns to the hand.</summary>
     /// <param name="hand">The card's position in the hand.</param>
@@ -1911,11 +1911,13 @@ internal sealed class GameBoardScene : IScene
             Vector2 middle = centre + radius * new Vector2(MathF.Cos(angle), MathF.Sin(angle));
             var area = new Rectangle((int)MathF.Round(middle.X - circles.Diameter / 2f),
                 (int)MathF.Round(middle.Y - circles.Diameter / 2f), circles.Diameter, circles.Diameter);
-            // A circle that is not lit is dimmed; lighting one is a matter of adding its colour to LitShardColors.
-            float brightness = _match[Side.Player].LitShardColors.Contains(name) ? 1 : 1 - circles.DimFraction;
-            _rounded.Fill(_sprites, area, circles.Diameter / 2, fill * brightness);
+            // A circle that is not lit has no fill (unlitBrightness 0) or a much darker shade of its colour; lighting one
+            // is a matter of adding its colour to LitShardColors. The border is the same either way.
+            float brightness = _match[Side.Player].LitShardColors.Contains(name) ? 1 : circles.UnlitBrightness;
+            if (brightness > 0)
+                _rounded.Fill(_sprites, area, circles.Diameter / 2, new Color(fill.R / 255f * brightness, fill.G / 255f * brightness, fill.B / 255f * brightness, 1f));
             if (circles.BorderWidth > 0)
-                _rounded.Outline(_sprites, area, circles.Diameter / 2, circles.BorderWidth, circles.BorderColor * brightness);
+                _rounded.Outline(_sprites, area, circles.Diameter / 2, circles.BorderWidth, circles.BorderColor);
         }
     }
 

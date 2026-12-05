@@ -13,7 +13,7 @@ The owner marked six spots in an arc along the right edge of the player's portra
 
 ## What we did
 
-- `GameBoard.json` style `shardColorCircles`: `diameter` 20, `gap` 22 outside the outer ring, `centerDegrees` -9, `stepDegrees` 16, a 1px white outline, and the six colours in order (Purple, Red, White, Blue, Green, Colorless). The angles and gap were estimated from the screenshot.
+- `GameBoard.json` style `shardColorCircles`: `diameter` 20, `gap` 22 outside the outer ring, `centerDegrees` -9, `stepDegrees` 16, a 1px outline (white at first, black from the update below), and the six colours in order (Purple, Red, White, Blue, Green, Colorless). The angles and gap were estimated from the screenshot.
 - Each circle is filled with its colour from `portraitRing.colors`. A name with no colour there is an error naming the file.
 - `GameBoardScene.DrawShardColorCircles` draws them for the player's portrait only, after the rings. New settings record `ShardColorCircles` in `Data/Settings.cs`.
 

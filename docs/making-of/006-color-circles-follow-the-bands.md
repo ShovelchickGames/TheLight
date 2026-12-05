@@ -51,3 +51,17 @@ Every circle starts 75% dimmed: `shardColorCircles.dimFraction` (0.75) draws it,
 ## Update: the portrait's colours start lit
 
 At the start of a match the board puts the colours in each side's character file (`colors`) into its `LitShardColors`, so Lady Light starts with White lit and a character with two colours starts with two circles lit. The rest stay dimmed. Not built or seen on screen.
+
+## Update: black outline, and a drag bug
+
+- The circles' outline is 1px black (`borderColor` `#000000`), not white.
+- **Bug found by the owner: no card could be dragged to the Shardwell in the Shard phase.** Cause: in `CanDrag`, the new Shard condition was joined with `||` in front of the existing `interrupt ? ... : ...` choice without brackets, so C# read it as `(shard || isInterrupt) ? canCastInterrupt : ...` and returned the interrupt test (false for an ordinary card) exactly when the card could go in the Shardwell. The Shard condition and the choice are now bracketed separately. Not built or seen on screen after the fix.
+
+## Update: darker, not dimmed; black outer ring
+
+- An unlit circle is no longer see-through: it is filled with a much darker shade of its colour (`unlitBrightness` 0.25 replaces `dimFraction`; the red, green and blue values are multiplied by it and the alpha stays full). A lit circle uses its colour as it is. The 1px black border is at full strength either way.
+- The owner asked for "the outer/inner circles" to be a black border instead of white. I read that as the portrait's thin outer ring: `portraitRing.outerColor` is now `#000000`. The white borders of the shards, life and pile bands are unchanged, and so is the coloured ring itself (Lady Light's White is `#F2F2F2`). Not built or seen on screen.
+
+## Update: unlit circles have no fill
+
+At the start of a match only the circles that match the portrait's colours are filled; the others show just their 1px black border. `unlitBrightness` is now 0, which means no fill. The dark-shade fill from the last update is kept as a setting: put 0.25 back in `unlitBrightness` to fill an unlit circle with a much darker shade of its colour. Not built or seen on screen.
