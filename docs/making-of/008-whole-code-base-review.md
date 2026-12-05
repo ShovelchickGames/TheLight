@@ -1,0 +1,38 @@
+<!-- 261205_code -->
+<!-- 261205_documentation -->
+
+# 008: Whole code base review
+
+- **Date:** 2026-12-05
+- **Status:** Built and tested (`dotnet build`: 0 warnings, 0 errors; `dotnet test`: 130 passed). Not run on screen.
+- **Area:** code quality
+
+## The goal
+
+A review of the whole code base for repetition, .NET 11 and C# practice, MonoGame practice, speed, clear names, formatting, tests, XML documentation and unused code. Chapter 007's colour circle work had not been compiled; this was the first build of it.
+
+## What we did
+
+- **Baseline.** The colour circle code from chapter 007 built and its tests passed. One older test failed: `FailingToDrawLoses`.
+- **A real bug, fixed.** When a side could not draw at the start of its turn, `Match` ended the game and then the next line of `StartTurn` set the phase back to Shard or Play, so the lost game went on and could still be played. `StartTurn` now returns when the draw ended the game. The two copies of the "draw, and lose if the deck is empty" loop (turn draw and spell draw) became one `DrawCards`.
+- **`GameBoardScene.cs` split.** The 2,400-line class is now `partial` across ten files by topic: `.cs` (fields, loading, update), `.Play`, `.Hand`, `.HandDrawing`, `.SidePanel`, `.Phases`, `.Buttons`, `.Layout`, `.Drawing` and `.Tips`. The move was scripted from a copy and checked line for line (every line of the old file is in exactly one new file), then the clean-ups below were made.
+- **Clean-ups in the scene.**
+  - `DrawSidePanel` (150 lines) became `DrawPortrait`, `DrawLifeBand`, `DrawShardsBand`, `DrawPileCounters` and `DrawName`.
+  - The shard, life and pile text, the band thicknesses, the pile box length and pitch, the middle of the slots, and the ring colour lookup were each written two to four times; each is now one method (`ShardsText`, `LifeText`, `PileTexts`, `ShardBandThickness`, `PileBoxLength`, `SlotsMiddle`, `RingColor`, and so on) used by drawing and by the tips.
+  - `ComputePortraitCentreY` had a branch that could never run (a third side); removed.
+  - The phase icon atlas loading (40 lines in the constructor) moved to `PhaseIconAtlas`, with its ink search testable.
+  - "NEXT PHASE" was hard coded; it is now `text.nextPhase` in `GameBoard.json`. The grey button colours and the phase layout numbers are named constants.
+  - `_autoPhase` (a property with a field name) is `AutoAdvancePhase`. Unneeded `ToList()` and per-frame `new[] { Side... }` arrays are gone; `Match.BothSides` is shared.
+- **XML documentation.** Added the 17 record parameters that had no `<param>` (`GameRules`, `BoardText`, `BoardStyle`, `OpponentBehavior`) and the missing summaries on the scene's private members. The compiler's documentation check now reports nothing.
+- **Tests (124 to 130).** `EmptyDeckTests` (a spell that draws from an empty deck loses; a game lost on the turn-start draw stays over; `BothSides`) and `PhaseIconAtlasTests`.
+
+## Decisions and trade-offs
+
+- **Decision:** a file split by topic, not by new classes. The scene's state is shared by nearly every method, so partial classes keep the behaviour identical and the diff reviewable. Turning the topics into separate classes (a hand, a phase strip, a tip) is the next step if the scene keeps growing.
+- The analyzers' disposal warnings for textures in the scene and the title screen are not real: `GameData` owns and disposes those textures.
+- Not changed: `Settings.cs` (1,165 lines) is mostly records; `TheLightGame.cs`, `RoundedShapes.cs` and `UiFont.cs` were only checked by analyzers.
+- `src/AppData/README.md` still describes the colour circles as on the right of the portrait; it needs a rewrite beyond this pass.
+
+## Verification
+
+`dotnet build` 0 warnings and 0 errors (warnings are errors here); `dotnet test` 130 passed. The game was not started, so the drawing code, which moved but was not rewritten, has not been seen on screen. Run it once and look at both portraits, the phase strip, the hand and the tips before relying on this.
