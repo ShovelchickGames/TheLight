@@ -1,14 +1,59 @@
 {
-  "art": "Game/Town/Town.png",
+  "art": "Game/Town/TownUnlit.png",
+  "litArt": "Game/Town/Town.png",
   "scenes": [
-    { "name": "Dawn", "tint": "#FFD3B0" },
-    { "name": "Daytime", "tint": "#FFFFFF" },
-    { "name": "Twilight", "tint": "#C59EDC" },
-    { "name": "Dusk", "tint": "#AF725E" },
-    { "name": "Night", "tint": "#4F689E" }
+    { "name": "Dawn", "lanternStyle": "Copper", "tint": "#FFD3B0", "lights": "Some", "smoke": "Half", "chimes": true, "ambience": "Game/Town/DawnBirds.wav" },
+    { "name": "Daytime", "lanternStyle": "IronBox", "tint": "#FFFFFF", "ambience": "Game/Town/Birds.wav" },
+    { "name": "Twilight", "mistGlow": 0.24, "lanternStyle": "BronzeGlobe", "tint": "#C59EDC", "lights": "Some", "smoke": "Few", "chimes": true },
+    { "name": "Dusk", "mistGlow": 0.47, "lanternStyle": "Brass", "tint": "#AF725E", "lights": "All", "smoke": "Half" },
+    { "name": "Night", "mistGlow": 1, "lanternStyle": "Gothic", "tint": "#4F689E", "lights": "All", "boostLights": true, "smoke": "All", "ambience": "Game/Town/Crickets.wav" }
   ],
+  "wellMist": { "x": 853, "y": 451, "groundY": 492 },
   "debugChimney": { "x": 120, "y": 48, "width": 39, "height": 88 },
   "debugWeatherChimney": { "x": 1539, "y": 120, "width": 51, "height": 143 },
+  "lightAreas": [
+    {"x": 302, "y": 158, "width": 58, "height": 55},
+    {"x": 270, "y": 236, "width": 45, "height": 56},
+    {"x": 350, "y": 214, "width": 49, "height": 52},
+    {"x": 387, "y": 175, "width": 43, "height": 65},
+    {"x": 61, "y": 225, "width": 88, "height": 78},
+    {"x": 575, "y": 219, "width": 61, "height": 60},
+    {"x": 648, "y": 249, "width": 47, "height": 63},
+    {"x": 719, "y": 238, "width": 50, "height": 66},
+    {"x": 720, "y": 194, "width": 48, "height": 42},
+    {"x": 1121, "y": 251, "width": 50, "height": 66},
+    {"x": 1397, "y": 247, "width": 58, "height": 65},
+    {"x": 1421, "y": 253, "width": 41, "height": 53},
+    {"x": 1475, "y": 243, "width": 43, "height": 62},
+    {"x": 1483, "y": 171, "width": 46, "height": 46},
+    {"x": 1539, "y": 267, "width": 63, "height": 58},
+    {"x": 1398, "y": 405, "width": 50, "height": 64},
+    {"x": 295, "y": 422, "width": 46, "height": 65},
+    {"x": 260, "y": 437, "width": 43, "height": 47},
+    {"x": 176, "y": 441, "width": 45, "height": 50},
+    {"x": 371, "y": 664, "width": 46, "height": 62},
+    {"x": 514, "y": 588, "width": 65, "height": 68},
+    {"x": 608, "y": 680, "width": 50, "height": 63},
+    {"x": 1180, "y": 694, "width": 49, "height": 65}
+  ],
+  "lanterns": [
+    { "x": 292, "y": 261, "lightArea": 1 },
+    { "x": 375, "y": 239, "lightArea": 2, "linkedLightArea": 1 },
+    { "x": 672, "y": 285, "lightArea": 6 },
+    { "x": 1144, "y": 283, "lightArea": 9 },
+    { "x": 1423, "y": 278, "lightArea": 10, "changesStyle": true },
+    { "x": 1421, "y": 440, "lightArea": 15 },
+    { "x": 313, "y": 456, "lightArea": 16 },
+    { "x": 632, "y": 711, "lightArea": 21 },
+    { "x": 1207, "y": 727, "lightArea": 22 }
+  ],
+  "chimneys": [
+    { "x": 138, "y": 55 }, { "x": 546, "y": 146 }, { "x": 190, "y": 359 },
+    { "x": 437, "y": 479 }, { "x": 1300, "y": 512 }, { "x": 1566, "y": 126 }
+  ],
+  "bell": { "x": 1165, "y": 140, "width": 23, "height": 25 },
+  "hearth": { "lightArea": 14, "chimney": 5 },
+  "bellSound": "Game/Town/Bell.wav",
   "windTrees": [
     { "x": 15, "y": 13, "width": 113, "height": 127 },
     { "x": 435, "y": 5, "width": 147, "height": 79 },
@@ -31,8 +76,11 @@
   "rainSound": "Game/Town/Rain.wav",
   "thunderSound": "Game/Town/Thunder.wav",
   "signs": [
-    { "x": 616, "y": 685, "name": "Donny's", "building": "Tavern" },
-    { "x": 654, "y": 252, "name": "Treehorn", "building": "Inn" },
-    { "x": 1106, "y": 243, "name": "Quintana", "building": "Temple" }
+    { "x": 382, "y": 326, "name": "Donny's", "building": "Tavern", "emblem": "Stein", "slope": 0.38, "scale": 0.68 },
+    { "x": 724, "y": 342, "name": "Treehorn", "building": "Inn", "emblem": "Bed", "slope": 0.38, "scale": 0.62 },
+    { "x": 1032, "y": 341, "name": "Quintana", "building": "Temple", "emblem": "CelticCross", "slope": -0.38, "scale": 0.64, "projectsLeft": true },
+    { "x": 365, "y": 508, "name": "Walter's", "building": "Weapons Shop", "emblem": "CrossedSwords", "slope": -0.38, "scale": 0.62, "projectsLeft": true },
+    { "x": 1333, "y": 343, "name": "Maude's", "building": "Magic Emporium", "emblem": "Potion", "slope": -0.38, "scale": 0.63, "projectsLeft": true },
+    { "x": 552, "y": 836, "name": "Bunny's", "building": "Armor", "emblem": "Shield", "slope": 0.38, "scale": 0.68 }
   ]
 }

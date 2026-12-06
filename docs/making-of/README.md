@@ -37,3 +37,31 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 019 | 2026-12-05 | [Weather animation and audio](019-weather-animation-and-audio.md) | Sunshafts drift and fade, treetops sway, leaves cross the square, and wind and rain have sound. |
 | 020 | 2026-12-05 | [Thunderstorms](020-thunderstorms.md) | Slower, more varied sunshafts, more wind-driven foliage, and thunderstorms. |
 | 021 | 2026-12-05 | [Town signs](021-town-signs.md) | Hanging signs identify Donny's Tavern, Treehorn Inn, and Quintana Temple. |
+| 022 | 2026-12-05 | [Wall-mounted signs](022-wall-mounted-signs.md) | The three town signs hang from iron arms attached to the buildings. |
+| 023 | 2026-12-05 | [Town sign placement](023-sign-placement.md) | Moved and resized the three signs and re-angled their brackets. |
+| 024 | 2026-12-05 | [Town signposts and ambience](024-town-signposts-and-ambience.md) | Signposts, door lanterns, clear chimneys, birdsong and crickets. |
+| 025 | 2026-12-05 | [Panel signs](025-panel-signs.md) | Pale signs hang from wall-mounted iron arms as shown in the reference. |
+| 026 | 2026-12-05 | [Wooden signposts](026-wooden-signposts.md) | Wooden boards hang from iron arms fixed to freestanding timber posts. |
+| 027 | 2026-12-05 | [Signpost directions and dawn](027-signpost-directions-and-dawn.md) | Re-angled the signposts, painted the letters white, and added Dawn to the repeating cycle. |
+| 028 | 2026-12-05 | [Taller signposts](028-taller-signposts.md) | The signposts are 25 percent taller and the lettering is bright white. |
+| 029 | 2026-12-05 | [Higher town signs](029-higher-town-signs.md) | Raised the three signposts another 25 percent. |
+| 030 | 2026-12-05 | [Taller signboards](030-taller-signboards.md) | Made the boards taller and enlarged the white lettering. |
+| 031 | 2026-12-05 | [More town door lanterns](031-town-door-lanterns.md) | Added lanterns beside the small cottage and temple doors. |
+| 032 | 2026-12-05 | [Switchable lights and worn signs](032-switchable-lights-and-worn-signs.md) | Town lights follow the time of day, and weathered signs sway in wind. |
+| 033 | 2026-12-05 | [Brighter night lights](033-brighter-night-lights.md) | Windows, lanterns and the hearth glow brighter at night. |
+| 034 | 2026-12-05 | [Town chimes and chimneys](034-town-chimes-and-chimneys.md) | Flickering lanterns, temple chimes, chimney smoke, and ragged signs. |
+| 035 | 2026-12-05 | [Donny’s portrait](035-donny-portrait.md) | Added a portrait of the tavern owner. |
+| 036 | 2026-12-05 | [Donny’s nametag and fuller chimney smoke](036-donny-nametag-and-smoke.md) | Refined Donny’s portrait and thickened the active chimney plumes. |
+| 037 | 2026-12-05 | [Temple bell strikes](037-temple-bell-strikes.md) | Three-strike periodic chimes and a bell count based on the local hour. |
+| 038 | 2026-12-05 | [Treehorn and weather None](038-treehorn-and-weather-none.md) | Added the innkeeper portrait and a selectable weather-free state. |
+| 039 | 2026-12-05 | [Quintana’s portrait](039-quintana-portrait.md) | Added a portrait of the temple priest. |
+| 040 | 2026-12-05 | [Town portrait details](040-town-portrait-details.md) | Updated the three character portraits with new clothing and accessories. |
+| 041 | 2026-12-05 | [Town emblems and Walter](041-town-emblems-and-walter.md) | Added pictorial signs, a weapons shop portrait, and a chimney-controlled hearth. |
+| 042 | 2026-12-05 | [Tavern and weapons shop locations](042-tavern-and-weapons-shop-locations.md) | Moved both establishments to the west side of the square. |
+| 043 | 2026-12-05 | [Doorway signs](043-doorway-signs.md) | Hung the four emblem signs above their building doors. |
+| 044 | 2026-12-05 | [Restore freestanding signs](044-restore-freestanding-signs.md) | Restored the previous freestanding signposts. |
+| 045 | 2026-12-05 | [Maude’s Armor Emporium](045-maudes-armor-emporium.md) | Added the armor shop’s shield sign and owner portrait. |
+| 046 | 2026-12-05 | [Maude’s Magic Emporium](046-maudes-magic-emporium.md) | Moved and renamed Maude’s shop and gave it a potion-bottle sign. |
+| 047 | 2026-12-05 | [Bunny’s Armor and Maude’s storefront](047-bunnys-armor.md) | Added Bunny, repositioned Maude’s sign and lantern, and gave Maude an olive robe. |
+| 048 | 2026-12-05 | [Linked and changing lanterns](048-linked-and-changing-lanterns.md) | Linked Donny’s fixtures, added five designs for Maude’s lantern, and removed Bunny’s sunglasses. |
+| 049 | 2026-12-05 | [Well mist](049-well-mist.md) | Purple and green mist drifts out of the well and glows after daylight. |

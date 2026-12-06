@@ -19,9 +19,15 @@ internal sealed class TownScene : IScene
     private readonly WeatherOverlay _weatherOverlay;
     private readonly TownFoliage? _foliage;
     private readonly TownSigns? _signs;
+    private readonly TownLights? _lights;
+    private readonly TownAtmosphere _atmosphere;
+    private readonly TownBell _bell = new(DateTimeOffset.Now);
+    private readonly SoundEffectInstance?[] _chimes;
+    private int _chimeVoice;
     private readonly SoundEffectInstance? _wind;
     private readonly SoundEffectInstance? _rain;
     private readonly SoundEffectInstance? _thunder;
+    private readonly SoundEffectInstance?[] _timeAmbience;
     private WeatherKind _weather;
     private int _sceneIndex;
 
@@ -34,10 +40,16 @@ internal sealed class TownScene : IScene
         const string settingsFile = "Game/Town/Town.json";
         _settings = data.Load<TownSettings>(settingsFile).Validate(settingsFile);
         _art = data.LoadTexture(device, _settings.Art);
+        if (_settings.LitArt is { } litArt && _settings.LightAreas is { Length: > 1 } lightAreas)
+            _lights = new TownLights(_art, data.LoadTexture(device, litArt), lightAreas, _settings.Lanterns ?? [], _settings.Hearth?.LightArea);
         if (data.DebugMode)
             _debugFont = new UiFont(device, data, "Game/Fonts/UiFont.json");
         _sprites = new SpriteBatch(device);
         _weatherOverlay = new WeatherOverlay(device);
+        _atmosphere = new TownAtmosphere(_art, _settings.Chimneys ?? [], _settings.Bell, _settings.WellMist);
+        _atmosphere.Enter(_settings.Scenes[_sceneIndex]);
+        _chimes = [CreateAmbience(data, _settings.BellSound, 0.74f, looped: false),
+            CreateAmbience(data, _settings.BellSound, 0.74f, looped: false)];
         if (_settings.WindTrees is { Length: > 0 } trees)
             _foliage = new TownFoliage(_art, trees);
         if (_settings.Signs is { Length: > 0 } signs)
@@ -45,6 +57,7 @@ internal sealed class TownScene : IScene
         _wind = CreateAmbience(data, _settings.WindSound, 0.64f);
         _rain = CreateAmbience(data, _settings.RainSound, 0.72f);
         _thunder = CreateAmbience(data, _settings.ThunderSound, 0.82f, looped: false);
+        _timeAmbience = [.. _settings.Scenes.Select(scene => CreateAmbience(data, scene.Ambience, 0.55f))];
     }
 
     /// <summary>Creates a scene-owned playback instance for an optional weather asset.</summary>
@@ -77,8 +90,11 @@ internal sealed class TownScene : IScene
         {
             if (_settings.DebugChimney.Bounds.Contains(point))
             {
-                // Dawn opens the town. After night, repeat the cycle starting at daytime.
-                _sceneIndex = _sceneIndex + 1 < _settings.Scenes.Length ? _sceneIndex + 1 : 1;
+                _sceneIndex = (_sceneIndex + 1) % _settings.Scenes.Length;
+                _atmosphere.Enter(_settings.Scenes[_sceneIndex]);
+                _bell.ResetPeriod();
+                if (_settings.Scenes[_sceneIndex].Lights == TownLightMode.Some)
+                    _lights?.Reselect();
             }
             else if (_settings.DebugWeatherChimney?.Bounds.Contains(point) == true)
             {
@@ -87,15 +103,33 @@ internal sealed class TownScene : IScene
                     WeatherKind.Sunny => WeatherKind.Windy,
                     WeatherKind.Windy => WeatherKind.Rainy,
                     WeatherKind.Rainy => WeatherKind.Thunderstorm,
+                    WeatherKind.Thunderstorm => WeatherKind.None,
                     _ => WeatherKind.Sunny
                 };
             }
+        }
+
+        _atmosphere.Update(elapsed);
+        foreach (SoundEffectInstance? chime in _chimes)
+        {
+            if (chime?.State == SoundState.Paused)
+                chime.Resume();
+        }
+        if (_bell.Update(elapsed, periodicEnabled: _settings.Scenes[_sceneIndex].Chimes, localNow: DateTimeOffset.Now))
+        {
+            SoundEffectInstance? chime = _chimes[_chimeVoice];
+            _chimeVoice = (_chimeVoice + 1) % _chimes.Length;
+            if (chime?.State != SoundState.Stopped)
+                chime?.Stop();
+            chime?.Play();
         }
 
         bool storm = _weather == WeatherKind.Thunderstorm;
         bool thunderDue = _weatherOverlay.Update(elapsed, _weather);
         UpdateAmbience(_wind, _weather == WeatherKind.Windy || storm);
         UpdateAmbience(_rain, _weather == WeatherKind.Rainy || storm);
+        for (int i = 0; i < _timeAmbience.Length; i++)
+            UpdateAmbience(_timeAmbience[i], i == _sceneIndex);
         if (_thunder is { } thunder)
         {
             if (!storm && thunder.State != SoundState.Stopped)
@@ -131,8 +165,15 @@ internal sealed class TownScene : IScene
             _wind.Pause();
         if (_rain?.State == SoundState.Playing)
             _rain.Pause();
+        foreach (SoundEffectInstance? chime in _chimes)
+        {
+            if (chime?.State == SoundState.Playing)
+                chime.Pause();
+        }
         if (_thunder?.State == SoundState.Playing)
             _thunder.Pause();
+        if (_timeAmbience[_sceneIndex] is { State: SoundState.Playing } ambience)
+            ambience.Pause();
     }
 
     /// <summary>Maps the pointer into artwork pixels using the same fit as the drawing pass.</summary>
@@ -171,11 +212,21 @@ internal sealed class TownScene : IScene
         _sprites.Begin(samplerState: SamplerState.LinearClamp);
         TownLighting lighting = _settings.Scenes[_sceneIndex];
         Rectangle area = ImageBounds(view);
-        _sprites.Draw(_art, area, lighting.Tint);
+        bool hearthBurning = _settings.Hearth is { } hearth && _atmosphere.IsSmoking(hearth.Chimney);
+        if (_lights is { } lights)
+            lights.Draw(_sprites, area, lighting, hearthBurning);
+        else
+            _sprites.Draw(_art, area, lighting.Tint);
         if (_weather is WeatherKind.Windy or WeatherKind.Thunderstorm)
             _foliage?.Draw(_sprites, area, _art.Bounds.Size, _weatherOverlay.Seconds, lighting.Tint);
-        _signs?.Draw(_sprites, area, _art.Bounds.Size, lighting.Tint);
         _sprites.End();
+
+        _lights?.DrawGlow(_sprites, area, lighting, _weatherOverlay.Seconds, hearthBurning);
+        float wind = _weather switch { WeatherKind.Windy => 0.8f, WeatherKind.Thunderstorm => 1f, _ => 0f };
+        _atmosphere.Draw(_sprites, area, _art.Bounds.Size, lighting, wind, _bell.StrikeAge);
+        double? windTime = _weather is WeatherKind.Windy or WeatherKind.Thunderstorm
+            ? _weatherOverlay.Seconds : null;
+        _signs?.Draw(_sprites, area, _art.Bounds.Size, lighting.Tint, windTime);
 
         _weatherOverlay.Draw(_sprites, area, _weather);
         if (_debugFont is { } font)
@@ -192,10 +243,16 @@ internal sealed class TownScene : IScene
     /// <inheritdoc/>
     public void Dispose()
     {
+        foreach (SoundEffectInstance? ambience in _timeAmbience)
+            ambience?.Dispose();
+        foreach (SoundEffectInstance? chime in _chimes)
+            chime?.Dispose();
+        _atmosphere.Dispose();
         _thunder?.Dispose();
         _rain?.Dispose();
         _wind?.Dispose();
         _signs?.Dispose();
+        _lights?.Dispose();
         _foliage?.Dispose();
         _weatherOverlay.Dispose();
         _debugFont?.Dispose();

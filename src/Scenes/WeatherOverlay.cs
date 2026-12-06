@@ -10,7 +10,7 @@ namespace TheLight.Scenes;
 internal enum WeatherKind
 {
     /// <summary>No weather overlay.</summary>
-    Clear,
+    None,
     /// <summary>Drifting shafts of sunlight.</summary>
     Sunny,
     /// <summary>Gusts carrying leaves.</summary>
@@ -93,7 +93,7 @@ internal sealed class WeatherOverlay : IDisposable
     /// <param name="weather">The effect to draw.</param>
     public void Draw(SpriteBatch sprites, Rectangle area, WeatherKind weather)
     {
-        if (weather == WeatherKind.Clear || area.Width <= 0 || area.Height <= 0)
+        if (weather == WeatherKind.None || area.Width <= 0 || area.Height <= 0)
             return;
 
         Rectangle previousScissor = _device.ScissorRectangle;
