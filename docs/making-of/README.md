@@ -78,3 +78,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 060 | 2026-12-06 | [Varied cobblestone snow](060-varied-cobblestone-snow.md) | Gave each snow patch its own size and outline. |
 | 061 | 2026-12-06 | [Brighter doorway emblems](061-brighter-doorway-emblems.md) | Centered and standardized the bright white ground emblems. |
 | 062 | 2026-12-06 | [Door emblems and sunshafts](062-door-emblems-and-sunshafts.md) | Fitted door emblems, added building tooltips, and brightened sunshafts. |
+| 063 | 2026-12-06 | [What carries forward](063-what-carries-forward.md) | Closed the first iteration: updated every document and listed what the next game, The Vampire and his Dog, takes and leaves. |
