@@ -72,3 +72,7 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 054 | 2026-12-06 | [Daytime wildlife and stronger well fog](054-daytime-wildlife.md) | Removed the entrance signpost, added squirrels, improved birdsong, and made the fog more visible. |
 | 055 | 2026-12-06 | [Town seasons](055-town-seasons.md) | Added Spring, Fall, and Winter artwork, plus Snow and Blizzard. |
 | 056 | 2026-12-06 | [Seasonal town details](056-seasonal-town-details.md) | Added the season chimney control, winter roof lights and snow, and Fall pumpkins. |
+| 057 | 2026-12-06 | [Roof lights and debug chimneys](057-roof-lights-and-debug-chimneys.md) | Aligned and enlarged the winter bulbs, slowed their flicker, and highlighted debug chimneys. |
+| 058 | 2026-12-06 | [Roof plaques and winter square](058-roof-plaques-and-winter-square.md) | Moved lights below the eaves, added central snow and roof plaques, and extended the chimney glow. |
+| 059 | 2026-12-06 | [Painted doorway emblems](059-painted-doorway-emblems.md) | Moved the white building emblems from roof plaques to the ground in front of the doors. |
+| 060 | 2026-12-06 | [Varied cobblestone snow](060-varied-cobblestone-snow.md) | Gave each snow patch its own size and outline. |

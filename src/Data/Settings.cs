@@ -1,5 +1,5 @@
-// 261205_code
-// 261205_documentation
+// 261206_code
+// 261206_documentation
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -269,11 +269,17 @@ internal sealed record CollectionText(string Back, string PreviousSet, string Ne
 /// <param name="Seasons">The alternate seasonal backdrops, in cycling order after Summer.</param>
 /// <param name="DebugSeasonChimney">The chimney hotspot for cycling seasons in Debug Mode.</param>
 /// <param name="WinterRoofLights">Roofline paths for the winter bulbs, in artwork pixels.</param>
+/// <param name="WinterSnowPatches">Snow patch bounds on the winter cobblestones.</param>
+/// <param name="WinterBulbScale">Size multiplier for winter roof bulbs.</param>
+/// <param name="WinterBulbFlickerSeconds">Base interval between individual bulb flickers.</param>
+/// <param name="DebugChimneyPulseSeconds">Duration of one debug highlight pulse.</param>
 internal sealed record TownSettings(string Art, TownLighting[] Scenes, ButtonBox DebugChimney,
     ButtonBox? DebugWeatherChimney = null, ButtonBox[]? WindTrees = null, string? WindSound = null, string? RainSound = null,
     string? ThunderSound = null, TownSign[]? Signs = null, string? LitArt = null, ButtonBox[]? LightAreas = null,
     TownLantern[]? Lanterns = null, TownChimney[]? Chimneys = null, ButtonBox? Bell = null, string? BellSound = null,
-    TownHearth? Hearth = null, TownWellMist? WellMist = null, TownSeasonArt[]? Seasons = null, ButtonBox? DebugSeasonChimney = null, TownRoofPoint[][]? WinterRoofLights = null)
+    TownHearth? Hearth = null, TownWellMist? WellMist = null, TownSeasonArt[]? Seasons = null, ButtonBox? DebugSeasonChimney = null, TownRoofPoint[][]? WinterRoofLights = null,
+    float WinterBulbScale = 1.25f, double WinterBulbFlickerSeconds = 20, double DebugChimneyPulseSeconds = 3.6,
+    ButtonBox[]? WinterSnowPatches = null)
 {
     /// <summary>Checks that the town has a starting state and a usable chimney area.</summary>
     /// <param name="file">The settings file's path.</param>
@@ -324,22 +330,22 @@ internal enum TownSeason
     Winter
 }
 
-/// <summary>A wooden sign suspended from a freestanding post.</summary>
-/// <param name="X">The horizontal artwork coordinate of the post base.</param>
-/// <param name="Y">The vertical artwork coordinate of the post base.</param>
-/// <param name="Name">The establishment name, used on signs without an emblem.</param>
-/// <param name="Building">The establishment type, used on signs without an emblem.</param>
-/// <param name="Slope">The projected rise or fall per pixel across the board.</param>
-/// <param name="Scale">The sign size relative to the standard board.</param>
-/// <param name="ProjectsLeft">Whether the arm projects to the left on screen.</param>
-/// <param name="Emblem">The emblem to draw instead of lettering.</param>
+/// <summary>An outline emblem painted on the ground near a building entrance.</summary>
+/// <param name="X">The horizontal artwork coordinate of the emblem center.</param>
+/// <param name="Y">The vertical artwork coordinate of the emblem center.</param>
+/// <param name="Name">The establishment name.</param>
+/// <param name="Building">The establishment type.</param>
+/// <param name="Slope">The projected rise or fall per pixel across the emblem.</param>
+/// <param name="Scale">The emblem size relative to the standard outline.</param>
+/// <param name="Lean">Horizontal shift per pixel down the projected ground plane.</param>
+/// <param name="Emblem">The outline to paint.</param>
 internal sealed record TownSign(int X, int Y, string Name, string Building, float Slope = 0.15f,
-    float Scale = 1, bool ProjectsLeft = false, TownSignEmblem Emblem = TownSignEmblem.None);
+    float Scale = 1, float Lean = 0, TownSignEmblem Emblem = TownSignEmblem.None);
 
-/// <summary>White outline emblems used on town signs.</summary>
+/// <summary>White outline emblems painted at town entrances.</summary>
 internal enum TownSignEmblem
 {
-    /// <summary>Draws the configured lettering.</summary>
+    /// <summary>Leaves the ground unmarked.</summary>
     None,
     /// <summary>A lidded beer stein.</summary>
     Stein,

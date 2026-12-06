@@ -1,5 +1,5 @@
-// 261205_code
-// 261205_documentation
+// 261206_code
+// 261206_documentation
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
@@ -20,6 +20,7 @@ internal sealed class TownScene : IScene
     private readonly SpriteBatch _sprites;
     private readonly TownSettings _settings;
     private readonly UiFont? _debugFont;
+    private readonly Texture2D? _debugChimneyGlow;
     private readonly WeatherOverlay _weatherOverlay;
     private TownFoliage? _foliage;
     private readonly TownSigns? _signs;
@@ -46,9 +47,13 @@ internal sealed class TownScene : IScene
         _settings = data.Load<TownSettings>(settingsFile).Validate(settingsFile);
         _art = data.LoadTexture(device, _settings.Art);
         if (_settings.LitArt is { } litArt && _settings.LightAreas is { Length: > 1 } lightAreas)
-            _lights = new TownLights(_art, data.LoadTexture(device, litArt), lightAreas, _settings.Lanterns ?? [], _settings.Hearth?.LightArea);
+            _lights = new TownLights(_art, data.LoadTexture(device, litArt), lightAreas,
+                _settings.Lanterns ?? [], _settings.Hearth?.LightArea, _settings.WinterSnowPatches ?? []);
         if (data.DebugMode)
+        {
             _debugFont = new UiFont(device, data, "Game/Fonts/UiFont.json");
+            _debugChimneyGlow = CreateChimneyGlow(device);
+        }
         _sprites = new SpriteBatch(device);
         _weatherOverlay = new WeatherOverlay(device);
         _atmosphere = new TownAtmosphere(_art, _settings.Chimneys ?? [], _settings.Bell, _settings.WellMist);
@@ -58,7 +63,7 @@ internal sealed class TownScene : IScene
         if (_settings.WindTrees is { Length: > 0 } trees)
             _foliage = new TownFoliage(_art, trees);
         if (_settings.Signs is { Length: > 0 } signs)
-            _signs = new TownSigns(device, data, signs);
+            _signs = new TownSigns(device, signs);
         _wind = CreateAmbience(data, _settings.WindSound, 0.64f);
         _rain = CreateAmbience(data, _settings.RainSound, 0.72f);
         _thunder = CreateAmbience(data, _settings.ThunderSound, 0.82f, looped: false);
@@ -258,27 +263,85 @@ internal sealed class TownScene : IScene
             _sprites.Draw(_seasonArt ?? _art, area, lighting.Tint);
         if (_weather is WeatherKind.Windy or WeatherKind.Thunderstorm or WeatherKind.Blizzard)
             _foliage?.Draw(_sprites, area, _art.Bounds.Size, _weatherOverlay.Seconds, lighting.Tint);
-        if (_season == TownSeason.Winter && _settings.WinterRoofLights is { } roofLights)
-            _lights?.DrawRoofLights(_sprites, area, roofLights, _weatherOverlay.Seconds, lighting.Tint);
         _sprites.End();
+
+        _signs?.Draw(_sprites, area, _art.Bounds.Size, lighting.Tint);
+        if (_season == TownSeason.Winter)
+        {
+            _sprites.Begin(samplerState: SamplerState.LinearClamp);
+            _lights?.DrawSnowPatches(_sprites, area, lighting.Tint);
+            if (_settings.WinterRoofLights is { } roofLights)
+                _lights?.DrawRoofLights(_sprites, area, roofLights, _weatherOverlay.Seconds, lighting.Tint,
+                    _settings.WinterBulbScale, _settings.WinterBulbFlickerSeconds);
+            _sprites.End();
+        }
 
         _lights?.DrawGlow(_sprites, area, lighting, _weatherOverlay.Seconds, hearthBurning, _seasonArt is not null);
         float wind = _weather switch { WeatherKind.Windy => 0.8f, WeatherKind.Thunderstorm or WeatherKind.Blizzard => 1f, _ => 0f };
         _atmosphere.Draw(_sprites, area, _art.Bounds.Size, lighting, wind, _bell.StrikeAge);
-        double? windTime = _weather is WeatherKind.Windy or WeatherKind.Thunderstorm or WeatherKind.Blizzard
-            ? _weatherOverlay.Seconds : null;
-        _signs?.Draw(_sprites, area, _art.Bounds.Size, lighting.Tint, windTime);
-
         _weatherOverlay.Draw(_sprites, area, _weather, _season == TownSeason.Winter);
         if (_debugFont is { } font)
         {
             _sprites.Begin(samplerState: SamplerState.LinearClamp);
+            DrawDebugChimneys(area);
             string label = $"Debug · {_season} · {lighting.Name} · {_weather}";
             var position = new Vector2(12, 12);
             font.DrawLeft(_sprites, label, position + Vector2.One, 20, Color.Black);
             font.DrawLeft(_sprites, label, position, 20, Color.White);
             _sprites.End();
         }
+    }
+
+    /// <summary>Draws a white pulse over the full extent of each enabled chimney hotspot.</summary>
+    /// <param name="area">The fitted town artwork bounds.</param>
+    private void DrawDebugChimneys(Rectangle area)
+    {
+        if (_debugChimneyGlow is not { } glow)
+            return;
+
+        var scale = new Vector2(area.Width / (float)_art.Width, area.Height / (float)_art.Height);
+        double period = Math.Max(1, _settings.DebugChimneyPulseSeconds);
+        float pulse = 0.5f + 0.5f * (float)Math.Cos(_weatherOverlay.Seconds * Math.Tau / period);
+        DrawChimney(_settings.DebugChimney);
+        if (_settings.Seasons is { Length: > 0 })
+            DrawChimney(_settings.DebugSeasonChimney);
+        DrawChimney(_settings.DebugWeatherChimney);
+
+        void DrawChimney(ButtonBox? hotspot)
+        {
+            if (hotspot is not { } box)
+                return;
+
+            Vector2 position = area.Location.ToVector2() + box.Bounds.Center.ToVector2() * scale;
+            var glowSize = new Vector2(box.Width * 1.55f, box.Height * 1.35f);
+            Vector2 textureScale = glowSize / glow.Bounds.Size.ToVector2() * scale;
+            _sprites.Draw(glow, position, null, Color.White * (0.16f + pulse * 0.64f), 0,
+                glow.Bounds.Center.ToVector2(), textureScale, SpriteEffects.None, 0);
+        }
+    }
+
+    /// <summary>Creates a soft white glow with a bright center that spans the chimney.</summary>
+    /// <param name="device">The device that owns the glow texture.</param>
+    /// <returns>The scene-owned glow texture.</returns>
+    private static Texture2D CreateChimneyGlow(GraphicsDevice device)
+    {
+        const int size = 64;
+        var pixels = new Color[size * size];
+        var center = new Vector2((size - 1) / 2f);
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                var distance = new Vector2(MathF.Abs(x - center.X), MathF.Abs(y - center.Y)) / center.X;
+                float horizontal = 1 - MathHelper.SmoothStep(0, 1, (distance.X - 0.42f) / 0.58f);
+                float vertical = 1 - MathHelper.SmoothStep(0, 1, (distance.Y - 0.55f) / 0.45f);
+                pixels[y * size + x] = Color.White * (horizontal * vertical);
+            }
+        }
+
+        var glow = new Texture2D(device, size, size);
+        glow.SetData(pixels);
+        return glow;
     }
 
     /// <inheritdoc/>
@@ -296,6 +359,7 @@ internal sealed class TownScene : IScene
         _lights?.Dispose();
         _foliage?.Dispose();
         _weatherOverlay.Dispose();
+        _debugChimneyGlow?.Dispose();
         _debugFont?.Dispose();
         _sprites.Dispose();
     }

@@ -1,5 +1,5 @@
-// 261205_code
-// 261205_documentation
+// 261206_code
+// 261206_documentation
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -15,6 +15,7 @@ internal sealed class TownLights : IDisposable
     private readonly Texture2D _glow;
     private readonly Texture2D _flame;
     private readonly Texture2D _roofPixel;
+    private readonly (ButtonBox Bounds, Texture2D Texture)[] _snowPatches;
     private static readonly Color[] RoofBulbColors =
         [new(255, 91, 79), new(110, 251, 139), new(255, 212, 104), new(114, 193, 255)];
     private readonly TownLantern[] _lanterns;
@@ -32,7 +33,9 @@ internal sealed class TownLights : IDisposable
     /// <param name="areas">The light bounds in artwork pixels.</param>
     /// <param name="lanterns">Door lantern centers tied to their light areas.</param>
     /// <param name="hearthArea">The area reserved for the chimney-controlled hearth.</param>
-    public TownLights(Texture2D unlit, Texture2D lit, ButtonBox[] areas, TownLantern[] lanterns, int? hearthArea)
+    /// <param name="snowPatches">The positions and sizes of winter snow on the cobblestones.</param>
+    public TownLights(Texture2D unlit, Texture2D lit, ButtonBox[] areas, TownLantern[] lanterns, int? hearthArea,
+        ButtonBox[] snowPatches)
     {
         _unlit = unlit;
         _lit = lit;
@@ -61,6 +64,9 @@ internal sealed class TownLights : IDisposable
         _flame.SetData(flame);
         _roofPixel = new Texture2D(lit.GraphicsDevice, 1, 1);
         _roofPixel.SetData([Color.White]);
+        _snowPatches = new (ButtonBox, Texture2D)[snowPatches.Length];
+        for (int i = 0; i < snowPatches.Length; i++)
+            _snowPatches[i] = (snowPatches[i], CreateSnowPatch(lit.GraphicsDevice, i));
         _lights = new (Rectangle, Texture2D)[bounds.Length];
         for (int i = 0; i < bounds.Length; i++)
             _lights[i] = (bounds[i], CreateLightPatch(lit, pixels, bounds[i]));
@@ -202,13 +208,74 @@ internal sealed class TownLights : IDisposable
         }
     }
 
-    /// <summary>Draws colored winter bulbs attached to the rooflines.</summary>
+    /// <summary>Creates a broken-edged dusting of snow with gaps for the cobblestone underneath.</summary>
+    /// <param name="device">The graphics device that owns the texture.</param>
+    /// <param name="index">The patch index, which keeps the shape stable across visits.</param>
+    /// <returns>The snow texture for this location.</returns>
+    private static Texture2D CreateSnowPatch(GraphicsDevice device, int index)
+    {
+        const int width = 96;
+        const int height = 40;
+        var pixels = new Color[width * height];
+        var random = new Random(871 + index);
+        var banks = new (Vector2 Center, Vector2 Radius)[2 + index % 4];
+        for (int i = 0; i < banks.Length; i++)
+        {
+            float x = MathHelper.Lerp(25, 71, i / (float)(banks.Length - 1));
+            var center = new Vector2(x, random.Next(13, 28));
+            var radius = new Vector2(random.Next(11, 25), random.Next(6, 13));
+            banks[i] = (center, radius);
+        }
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                var point = new Vector2(x, y);
+                float coverage = 0;
+                foreach (var (center, radius) in banks)
+                    coverage = MathF.Max(coverage, 1 - ((point - center) / radius).Length());
+
+                float grain = random.NextSingle();
+                float edge = MathF.Sin(x * 0.47f + y * 0.31f + index) * 0.065f +
+                    MathF.Sin(y * 1.12f - x * 0.24f - index * 2) * 0.055f;
+                float opacity = Math.Clamp((coverage + edge + grain * 0.12f - 0.11f) * 2.1f, 0, 0.92f);
+                Color snow = Color.Lerp(new Color(170, 185, 193), new Color(241, 244, 240), grain);
+                pixels[y * width + x] = snow * opacity;
+            }
+        }
+
+        var texture = new Texture2D(device, width, height);
+        texture.SetData(pixels);
+        return texture;
+    }
+
+    /// <summary>Draws stationary winter snow patches over the cobblestones.</summary>
     /// <param name="sprites">The open town sprite batch.</param>
     /// <param name="destination">The fitted backdrop bounds.</param>
-    /// <param name="paths">The roof edges in artwork pixels.</param>
+    /// <param name="tint">The current town lighting tint.</param>
+    public void DrawSnowPatches(SpriteBatch sprites, Rectangle destination, Color tint)
+    {
+        var scale = new Vector2(destination.Width / (float)_lit.Width, destination.Height / (float)_lit.Height);
+        Vector2 origin = destination.Location.ToVector2();
+        foreach (var (bounds, texture) in _snowPatches)
+        {
+            var size = new Vector2(bounds.Width / (float)texture.Width, bounds.Height / (float)texture.Height);
+            sprites.Draw(texture, origin + bounds.Bounds.Location.ToVector2() * scale, null, tint, 0,
+                Vector2.Zero, size * scale, SpriteEffects.None, 0);
+        }
+    }
+
+    /// <summary>Draws colored winter bulbs below the eaves.</summary>
+    /// <param name="sprites">The open town sprite batch.</param>
+    /// <param name="destination">The fitted backdrop bounds.</param>
+    /// <param name="paths">The eave paths in artwork pixels.</param>
     /// <param name="seconds">The elapsed animation time.</param>
     /// <param name="tint">The current scene tint for the cables.</param>
-    public void DrawRoofLights(SpriteBatch sprites, Rectangle destination, TownRoofPoint[][] paths, double seconds, Color tint)
+    /// <param name="bulbScale">Multiplier for the bulb and its glow.</param>
+    /// <param name="flickerSeconds">Base interval between flickers.</param>
+    public void DrawRoofLights(SpriteBatch sprites, Rectangle destination, TownRoofPoint[][] paths, double seconds,
+        Color tint, float bulbScale, double flickerSeconds)
     {
         var scale = new Vector2(destination.Width / (float)_lit.Width, destination.Height / (float)_lit.Height);
         Vector2 origin = destination.Location.ToVector2();
@@ -227,14 +294,15 @@ internal sealed class TownLights : IDisposable
                 int count = Math.Max(1, (int)(Vector2.Distance(start, end) / 11));
                 for (int i = 0; i < count; i++, bulb++)
                 {
-                    Vector2 point = origin + (Vector2.Lerp(start, end, (i + 0.5f) / count) + new Vector2(0, 2)) * scale;
-                    double phase = seconds * (3.7 + bulb % 7 * 0.41) + bulb * 2.39;
-                    float flicker = 0.56f + (float)Math.Sin(phase) * 0.24f + (float)Math.Sin(phase * 2.13) * 0.18f;
+                    Vector2 point = origin + (Vector2.Lerp(start, end, (i + 0.5f) / count) + new Vector2(0, 4)) * scale;
+                    double interval = Math.Max(1, flickerSeconds) + bulb % 7;
+                    double phase = (seconds + bulb * 2.39) % interval;
+                    float flicker = 1f - 0.55f * MathF.Sin(MathHelper.Pi * (float)Math.Min(1, phase / 0.32));
                     Color color = RoofBulbColors[bulb % RoofBulbColors.Length];
                     sprites.Draw(_roofPixel, point, null, color * (flicker * 0.22f), 0, new Vector2(0.5f),
-                        scale * new Vector2(6, 7), SpriteEffects.None, 0);
+                        scale * bulbScale * new Vector2(6, 7), SpriteEffects.None, 0);
                     sprites.Draw(_roofPixel, point, null, Color.Lerp(color, Color.White, 0.35f) * flicker,
-                        0, new Vector2(0.5f), scale * new Vector2(2.8f, 4), SpriteEffects.None, 0);
+                        0, new Vector2(0.5f), scale * bulbScale * new Vector2(2.8f, 4), SpriteEffects.None, 0);
                 }
             }
         }
@@ -309,6 +377,8 @@ internal sealed class TownLights : IDisposable
     {
         _lanternArt?.Dispose();
         _unlitHearth?.Dispose();
+        foreach (var (_, texture) in _snowPatches)
+            texture.Dispose();
         _roofPixel.Dispose();
         _flame.Dispose();
         _glow.Dispose();
