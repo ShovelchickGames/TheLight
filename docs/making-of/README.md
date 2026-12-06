@@ -77,3 +77,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 059 | 2026-12-06 | [Painted doorway emblems](059-painted-doorway-emblems.md) | Moved the white building emblems from roof plaques to the ground in front of the doors. |
 | 060 | 2026-12-06 | [Varied cobblestone snow](060-varied-cobblestone-snow.md) | Gave each snow patch its own size and outline. |
 | 061 | 2026-12-06 | [Brighter doorway emblems](061-brighter-doorway-emblems.md) | Centered and standardized the bright white ground emblems. |
+| 062 | 2026-12-06 | [Door emblems and sunshafts](062-door-emblems-and-sunshafts.md) | Fitted door emblems, added building tooltips, and brightened sunshafts. |

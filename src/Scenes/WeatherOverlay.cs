@@ -1,5 +1,5 @@
-// 261205_code
-// 261205_documentation
+// 261206_code
+// 261206_documentation
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -137,7 +137,7 @@ internal sealed class WeatherOverlay : IDisposable
         _device.ScissorRectangle = previousScissor;
     }
 
-    /// <summary>Draws softly feathered rays from above the scene.</summary>
+    /// <summary>Draws bright, feathered rays with a subtle shimmer.</summary>
     /// <param name="sprites">The active batch.</param>
     /// <param name="area">The scene bounds.</param>
     private void DrawSun(SpriteBatch sprites, Rectangle area)
@@ -147,10 +147,13 @@ internal sealed class WeatherOverlay : IDisposable
             float travel = Wrap(i / 7.0 + _seconds * (0.0055 + i * 0.00045));
             float edgeFade = MathHelper.SmoothStep(0, 1, Math.Min(travel, 1 - travel) / 0.14f);
             float strength = MathHelper.Clamp(0.66f + (float)Math.Sin(_seconds * (0.29 + i * 0.054) + i) * 0.78f, 0, 1);
+            // Vary each shaft independently so the shimmer stops short of a synchronized flash.
+            float shimmer = 0.95f + (float)Math.Sin(_seconds * (2.1 + i * 0.12) + i * 1.7) * 0.035f
+                + (float)Math.Sin(_seconds * 3.7 + i * 2.3) * 0.015f;
             float width = SunshaftWidths[i];
             DrawBeam(sprites, Position(area, 0.24f + travel * 1.10f, -0.08f),
                 area.Height * (1.11f + i * 0.045f), area.Height * width,
-                2.10f + i * 0.016f, new Color(255, 223, 155) * (0.29f * edgeFade * strength));
+                2.10f + i * 0.016f, new Color(255, 239, 188) * (0.67f * edgeFade * strength * shimmer));
         }
     }
 
