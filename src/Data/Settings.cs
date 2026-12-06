@@ -248,6 +248,51 @@ internal sealed record CollectionSettings(
 /// <param name="NextPage">Shows the page after this one.</param>
 internal sealed record CollectionText(string Back, string PreviousSet, string NextSet, string PreviousPage, string NextPage);
 
+/// <summary>AppData/Game/Town/Town.json</summary>
+/// <param name="Art">The town image's path inside AppData.</param>
+/// <param name="Scenes">The town states in order, starting at dawn.</param>
+/// <param name="DebugChimney">The clickable chimney area in pixels of the source image.</param>
+/// <param name="DebugWeatherChimney">The weather control area in source-image pixels, if configured.</param>
+/// <param name="WindTrees">Soft-edged treetop regions in source-image pixels.</param>
+/// <param name="WindSound">The optional wind ambience WAV path.</param>
+/// <param name="RainSound">The optional rain ambience WAV path.</param>
+/// <param name="ThunderSound">The optional thunder WAV path.</param>
+/// <param name="Signs">Hanging signs positioned in source artwork pixels.</param>
+internal sealed record TownSettings(string Art, TownLighting[] Scenes, ButtonBox DebugChimney,
+    ButtonBox? DebugWeatherChimney = null, ButtonBox[]? WindTrees = null, string? WindSound = null, string? RainSound = null,
+    string? ThunderSound = null, TownSign[]? Signs = null)
+{
+    /// <summary>Checks that the town has a starting state and a usable chimney area.</summary>
+    /// <param name="file">The settings file's path.</param>
+    /// <returns>These settings.</returns>
+    /// <exception cref="InvalidDataException">The state list or the chimney area is invalid.</exception>
+    public TownSettings Validate(string file)
+    {
+        if (Scenes.Length < 2 || Scenes.Any(scene => scene is null || string.IsNullOrWhiteSpace(scene.Name)))
+            throw new InvalidDataException($"{file}: scenes must contain dawn followed by at least one named state to cycle through.");
+
+        if (DebugChimney is { X: < 0 } or { Y: < 0 } or { Width: <= 0 } or { Height: <= 0 })
+            throw new InvalidDataException($"{file}: debugChimney must have a positive size and a nonnegative position.");
+
+        if (DebugWeatherChimney is { X: < 0 } or { Y: < 0 } or { Width: <= 0 } or { Height: <= 0 })
+            throw new InvalidDataException($"{file}: debugWeatherChimney must have a positive size and a nonnegative position.");
+
+        return this;
+    }
+}
+
+/// <summary>A two-line hanging sign in the town artwork.</summary>
+/// <param name="X">The left edge of the sign board.</param>
+/// <param name="Y">The top edge of the sign board.</param>
+/// <param name="Name">The first line of lettering.</param>
+/// <param name="Building">The second line of lettering.</param>
+internal sealed record TownSign(int X, int Y, string Name, string Building);
+
+/// <summary>The appearance of the town at a particular time of day.</summary>
+/// <param name="Name">The name shown in debug mode.</param>
+/// <param name="Tint">The color multiplied into the town artwork.</param>
+internal sealed record TownLighting(string Name, Color Tint);
+
 /// <summary>The screens of the game.</summary>
 internal enum SceneId
 {

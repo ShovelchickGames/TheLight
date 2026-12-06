@@ -2,6 +2,7 @@
 // 261205_documentation
 
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
 using TheLight.Data;
 
@@ -13,6 +14,16 @@ internal sealed class TownScene : IScene
     private readonly GraphicsDevice _device;
     private readonly Texture2D _art;
     private readonly SpriteBatch _sprites;
+    private readonly TownSettings _settings;
+    private readonly UiFont? _debugFont;
+    private readonly WeatherOverlay _weatherOverlay;
+    private readonly TownFoliage? _foliage;
+    private readonly TownSigns? _signs;
+    private readonly SoundEffectInstance? _wind;
+    private readonly SoundEffectInstance? _rain;
+    private readonly SoundEffectInstance? _thunder;
+    private WeatherKind _weather;
+    private int _sceneIndex;
 
     /// <summary>Loads the town artwork from AppData.</summary>
     /// <param name="device">The graphics device used to draw the town.</param>
@@ -20,8 +31,37 @@ internal sealed class TownScene : IScene
     public TownScene(GraphicsDevice device, GameData data)
     {
         _device = device;
-        _art = data.LoadTexture(device, "Game/Town/Town.png");
+        const string settingsFile = "Game/Town/Town.json";
+        _settings = data.Load<TownSettings>(settingsFile).Validate(settingsFile);
+        _art = data.LoadTexture(device, _settings.Art);
+        if (data.DebugMode)
+            _debugFont = new UiFont(device, data, "Game/Fonts/UiFont.json");
         _sprites = new SpriteBatch(device);
+        _weatherOverlay = new WeatherOverlay(device);
+        if (_settings.WindTrees is { Length: > 0 } trees)
+            _foliage = new TownFoliage(_art, trees);
+        if (_settings.Signs is { Length: > 0 } signs)
+            _signs = new TownSigns(device, data, signs);
+        _wind = CreateAmbience(data, _settings.WindSound, 0.64f);
+        _rain = CreateAmbience(data, _settings.RainSound, 0.72f);
+        _thunder = CreateAmbience(data, _settings.ThunderSound, 0.82f, looped: false);
+    }
+
+    /// <summary>Creates a scene-owned playback instance for an optional weather asset.</summary>
+    /// <param name="data">The sound asset loader.</param>
+    /// <param name="path">The optional AppData path.</param>
+    /// <param name="volume">The loop volume.</param>
+    /// <param name="looped">Whether the sound repeats.</param>
+    /// <returns>The playback instance, if audio is available.</returns>
+    private static SoundEffectInstance? CreateAmbience(GameData data, string? path, float volume, bool looped = true)
+    {
+        if (path is null || data.LoadSound(path) is not { } sound)
+            return null;
+
+        SoundEffectInstance loop = sound.CreateInstance();
+        loop.IsLooped = looped;
+        loop.Volume = volume;
+        return loop;
     }
 
     /// <inheritdoc/>
@@ -31,7 +71,94 @@ internal sealed class TownScene : IScene
     public bool FreeWindow => true;
 
     /// <inheritdoc/>
-    public IScene Update(TimeSpan elapsed, SceneInput input) => this;
+    public IScene Update(TimeSpan elapsed, SceneInput input)
+    {
+        if (_debugFont is not null && input.Clicked && ArtworkPoint(input.Pointer) is { } point)
+        {
+            if (_settings.DebugChimney.Bounds.Contains(point))
+            {
+                // Dawn opens the town. After night, repeat the cycle starting at daytime.
+                _sceneIndex = _sceneIndex + 1 < _settings.Scenes.Length ? _sceneIndex + 1 : 1;
+            }
+            else if (_settings.DebugWeatherChimney?.Bounds.Contains(point) == true)
+            {
+                _weather = _weather switch
+                {
+                    WeatherKind.Sunny => WeatherKind.Windy,
+                    WeatherKind.Windy => WeatherKind.Rainy,
+                    WeatherKind.Rainy => WeatherKind.Thunderstorm,
+                    _ => WeatherKind.Sunny
+                };
+            }
+        }
+
+        bool storm = _weather == WeatherKind.Thunderstorm;
+        bool thunderDue = _weatherOverlay.Update(elapsed, _weather);
+        UpdateAmbience(_wind, _weather == WeatherKind.Windy || storm);
+        UpdateAmbience(_rain, _weather == WeatherKind.Rainy || storm);
+        if (_thunder is { } thunder)
+        {
+            if (!storm && thunder.State != SoundState.Stopped)
+                thunder.Stop();
+            else if (thunderDue)
+                thunder.Play();
+            else if (storm && thunder.State == SoundState.Paused)
+                thunder.Resume();
+        }
+        return this;
+    }
+
+    /// <summary>Plays or stops an ambience loop according to the current weather.</summary>
+    /// <param name="loop">The optional loop to update.</param>
+    /// <param name="active">Whether its weather is active.</param>
+    private static void UpdateAmbience(SoundEffectInstance? loop, bool active)
+    {
+        if (loop is null)
+            return;
+
+        if (!active && loop.State != SoundState.Stopped)
+            loop.Stop();
+        else if (active && loop.State == SoundState.Paused)
+            loop.Resume();
+        else if (active && loop.State == SoundState.Stopped)
+            loop.Play();
+    }
+
+    /// <inheritdoc/>
+    public void Pause()
+    {
+        if (_wind?.State == SoundState.Playing)
+            _wind.Pause();
+        if (_rain?.State == SoundState.Playing)
+            _rain.Pause();
+        if (_thunder?.State == SoundState.Playing)
+            _thunder.Pause();
+    }
+
+    /// <summary>Maps the pointer into artwork pixels using the same fit as the drawing pass.</summary>
+    /// <param name="pointer">The mouse position in the window.</param>
+    /// <returns>The artwork pixel, or no point when the pointer is outside the image.</returns>
+    private Point? ArtworkPoint(Point pointer)
+    {
+        Viewport view = _device.Viewport;
+        Rectangle image = ImageBounds(view);
+        Point local = pointer - new Point(view.X, view.Y);
+        if (!image.Contains(local))
+            return null;
+
+        int x = (int)((long)(local.X - image.X) * _art.Width / image.Width);
+        int y = (int)((long)(local.Y - image.Y) * _art.Height / image.Height);
+        return new Point(x, y);
+    }
+
+    /// <summary>Fits the town image inside the viewport at its original aspect ratio.</summary>
+    /// <param name="view">The current viewport.</param>
+    /// <returns>The centered image rectangle relative to the viewport.</returns>
+    private Rectangle ImageBounds(Viewport view)
+    {
+        Point size = WindowShape.LargestFit(view.Width, view.Height, (double)_art.Width / _art.Height);
+        return new Rectangle((view.Width - size.X) / 2, (view.Height - size.Y) / 2, size.X, size.Y);
+    }
 
     /// <inheritdoc/>
     public void Draw()
@@ -40,15 +167,38 @@ internal sealed class TownScene : IScene
         if (view.Width <= 0 || view.Height <= 0)
             return;
 
-        Point size = WindowShape.LargestFit(view.Width, view.Height, (double)_art.Width / _art.Height);
-        var destination = new Rectangle((view.Width - size.X) / 2, (view.Height - size.Y) / 2, size.X, size.Y);
-
         _device.Clear(Color.Black);
         _sprites.Begin(samplerState: SamplerState.LinearClamp);
-        _sprites.Draw(_art, destination, Color.White);
+        TownLighting lighting = _settings.Scenes[_sceneIndex];
+        Rectangle area = ImageBounds(view);
+        _sprites.Draw(_art, area, lighting.Tint);
+        if (_weather is WeatherKind.Windy or WeatherKind.Thunderstorm)
+            _foliage?.Draw(_sprites, area, _art.Bounds.Size, _weatherOverlay.Seconds, lighting.Tint);
+        _signs?.Draw(_sprites, area, _art.Bounds.Size, lighting.Tint);
         _sprites.End();
+
+        _weatherOverlay.Draw(_sprites, area, _weather);
+        if (_debugFont is { } font)
+        {
+            _sprites.Begin(samplerState: SamplerState.LinearClamp);
+            string label = $"Debug · {lighting.Name} · {_weather}";
+            var position = new Vector2(12, 12);
+            font.DrawLeft(_sprites, label, position + Vector2.One, 20, Color.Black);
+            font.DrawLeft(_sprites, label, position, 20, Color.White);
+            _sprites.End();
+        }
     }
 
     /// <inheritdoc/>
-    public void Dispose() => _sprites.Dispose();
+    public void Dispose()
+    {
+        _thunder?.Dispose();
+        _rain?.Dispose();
+        _wind?.Dispose();
+        _signs?.Dispose();
+        _foliage?.Dispose();
+        _weatherOverlay.Dispose();
+        _debugFont?.Dispose();
+        _sprites.Dispose();
+    }
 }

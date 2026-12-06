@@ -30,3 +30,10 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 012 | 2026-12-05 | [Five buttons on the title screen](012-title-screen-buttons.md) | Play, Deckbuilder, Collection, Settings and Quit buttons, defined in TitleScreen.json. |
 | 013 | 2026-12-05 | [The Close button asks to forfeit on the board](013-close-button-asks-to-forfeit.md) | The window's Close button asks the screen's own question: forfeit on the board, exit on the title screen. |
 | 014 | 2026-12-05 | [The starting town](014-starting-town.md) | Play opens the town artwork, which scales to fit the window. |
+| 015 | 2026-12-05 | [Town states and debug mode](015-town-debug-mode.md) | A startup marker enables chimney clicks to cycle through five town states. |
+| 016 | 2026-12-05 | [Town lighting](016-town-lighting.md) | Each town state changes the lighting, and Night loops back to Daytime. |
+| 017 | 2026-12-05 | [Weather effects](017-weather-effects.md) | The upper-right chimney cycles animated sunlight, wind and rain in debug mode. |
+| 018 | 2026-12-05 | [Debug marker diagnostics](018-debug-marker-diagnostics.md) | Startup diagnostics report the exact runtime marker path and whether debug mode is enabled. |
+| 019 | 2026-12-05 | [Weather animation and audio](019-weather-animation-and-audio.md) | Sunshafts drift and fade, treetops sway, leaves cross the square, and wind and rain have sound. |
+| 020 | 2026-12-05 | [Thunderstorms](020-thunderstorms.md) | Slower, more varied sunshafts, more wind-driven foliage, and thunderstorms. |
+| 021 | 2026-12-05 | [Town signs](021-town-signs.md) | Hanging signs identify Donny's Tavern, Treehorn Inn, and Quintana Temple. |

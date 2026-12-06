@@ -1,0 +1,38 @@
+{
+  "art": "Game/Town/Town.png",
+  "scenes": [
+    { "name": "Dawn", "tint": "#FFD3B0" },
+    { "name": "Daytime", "tint": "#FFFFFF" },
+    { "name": "Twilight", "tint": "#C59EDC" },
+    { "name": "Dusk", "tint": "#AF725E" },
+    { "name": "Night", "tint": "#4F689E" }
+  ],
+  "debugChimney": { "x": 120, "y": 48, "width": 39, "height": 88 },
+  "debugWeatherChimney": { "x": 1539, "y": 120, "width": 51, "height": 143 },
+  "windTrees": [
+    { "x": 15, "y": 13, "width": 113, "height": 127 },
+    { "x": 435, "y": 5, "width": 147, "height": 79 },
+    { "x": 763, "y": 8, "width": 177, "height": 222 },
+    { "x": 944, "y": 3, "width": 220, "height": 136 },
+    { "x": 1245, "y": 9, "width": 204, "height": 111 },
+    { "x": 18, "y": 600, "width": 202, "height": 270 },
+    { "x": 1515, "y": 535, "width": 150, "height": 234 },
+    { "x": 592, "y": 3, "width": 157, "height": 80 },
+    { "x": 1490, "y": 0, "width": 176, "height": 104 },
+    { "x": 0, "y": 304, "width": 122, "height": 209 },
+    { "x": 86, "y": 521, "width": 195, "height": 103 },
+    { "x": 185, "y": 744, "width": 147, "height": 180 },
+    { "x": 481, "y": 844, "width": 170, "height": 94 },
+    { "x": 1007, "y": 787, "width": 136, "height": 135 },
+    { "x": 1409, "y": 780, "width": 229, "height": 153 },
+    { "x": 1579, "y": 332, "width": 88, "height": 195 }
+  ],
+  "windSound": "Game/Town/Wind.wav",
+  "rainSound": "Game/Town/Rain.wav",
+  "thunderSound": "Game/Town/Thunder.wav",
+  "signs": [
+    { "x": 616, "y": 685, "name": "Donny's", "building": "Tavern" },
+    { "x": 654, "y": 252, "name": "Treehorn", "building": "Inn" },
+    { "x": 1106, "y": 243, "name": "Quintana", "building": "Temple" }
+  ]
+}

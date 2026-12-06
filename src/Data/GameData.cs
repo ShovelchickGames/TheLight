@@ -1,5 +1,5 @@
-// 261203_code
-// 261203_documentation
+// 261205_code
+// 261205_documentation
 
 using System.Globalization;
 using System.Text.Json;
@@ -27,6 +27,9 @@ internal sealed class GameData(string root) : IDisposable
 
     private readonly Dictionary<string, Texture2D> _textures = [];
     private readonly Dictionary<string, SoundEffect?> _sounds = [];
+
+    /// <summary>Whether the debug marker was present when the game loaded AppData.</summary>
+    public bool DebugMode { get; } = File.Exists(Path.Combine(root, "debug.mode"));
 
     /// <summary>Resolves an AppData path for assets read directly from disk.</summary>
     /// <param name="file">The path inside AppData.</param>
