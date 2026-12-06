@@ -1,14 +1,30 @@
 {
   "art": "Game/Town/TownUnlit.png",
   "litArt": "Game/Town/Town.png",
+  "seasons": [
+    { "season": "Spring", "art": "Game/Town/TownSpring.png" },
+    { "season": "Fall", "art": "Game/Town/TownFall.png" },
+    { "season": "Winter", "art": "Game/Town/TownWinter.png" }
+  ],
   "scenes": [
     { "name": "Dawn", "lanternStyle": "Copper", "tint": "#FFD3B0", "lights": "Some", "smoke": "Half", "chimes": true, "ambience": "Game/Town/DawnBirds.wav" },
-    { "name": "Daytime", "squirrels": true, "lanternStyle": "IronBox", "tint": "#FFFFFF", "ambience": "Game/Town/Birds.wav" },
+    { "name": "Daytime", "lanternStyle": "IronBox", "tint": "#FFFFFF", "ambience": "Game/Town/Birds.wav" },
     { "name": "Twilight", "mistGlow": 0.24, "lanternStyle": "BronzeGlobe", "tint": "#C59EDC", "lights": "Some", "smoke": "Few", "chimes": true },
     { "name": "Dusk", "mistGlow": 0.47, "lanternStyle": "Brass", "tint": "#AF725E", "lights": "All", "smoke": "Half" },
     { "name": "Night", "mistGlow": 1, "lanternStyle": "Gothic", "tint": "#4F689E", "lights": "All", "boostLights": true, "smoke": "All", "ambience": "Game/Town/Crickets.wav" }
   ],
   "wellMist": { "x": 853, "y": 451, "groundY": 492 },
+  "debugSeasonChimney": { "x": 409, "y": 470, "width": 53, "height": 91 },
+  "winterRoofLights": [
+    [{ "x": 51, "y": 171 }, { "x": 174, "y": 220 }, { "x": 323, "y": 110 }, { "x": 446, "y": 155 }],
+    [{ "x": 448, "y": 231 }, { "x": 566, "y": 278 }, { "x": 663, "y": 166 }, { "x": 786, "y": 188 }],
+    [{ "x": 973, "y": 223 }, { "x": 1076, "y": 176 }, { "x": 1166, "y": 246 }],
+    [{ "x": 1341, "y": 232 }, { "x": 1450, "y": 176 }, { "x": 1540, "y": 202 }],
+    [{ "x": 132, "y": 413 }, { "x": 227, "y": 443 }, { "x": 365, "y": 403 }],
+    [{ "x": 1345, "y": 399 }, { "x": 1395, "y": 356 }, { "x": 1475, "y": 405 }],
+    [{ "x": 311, "y": 633 }, { "x": 426, "y": 696 }, { "x": 556, "y": 554 }, { "x": 684, "y": 630 }],
+    [{ "x": 1035, "y": 619 }, { "x": 1182, "y": 562 }, { "x": 1270, "y": 610 }, { "x": 1468, "y": 596 }]
+  ],
   "debugChimney": { "x": 120, "y": 48, "width": 39, "height": 88 },
   "debugWeatherChimney": { "x": 1539, "y": 120, "width": 51, "height": 143 },
   "lightAreas": [

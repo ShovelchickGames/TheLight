@@ -83,11 +83,18 @@ internal sealed class TownAtmosphere : IDisposable
 
     /// <summary>Restarts the smoke animation and selects which chimneys smoke for the new time of day.</summary>
     /// <param name="lighting">The new time of day.</param>
-    public void Enter(TownLighting lighting)
+    /// <param name="season">The current town season.</param>
+    public void Enter(TownLighting lighting, TownSeason season)
     {
         _elapsed = 0;
         Random.Shared.Shuffle(_order);
-        _active = lighting.Smoke switch
+        TownSmokeMode smoke = season switch
+        {
+            TownSeason.Summer => TownSmokeMode.None,
+            TownSeason.Winter => TownSmokeMode.All,
+            _ => lighting.Smoke
+        };
+        _active = smoke switch
         {
             TownSmokeMode.Half => _chimneys.Length / 2,
             TownSmokeMode.Few => Math.Min(2, _chimneys.Length / 3),

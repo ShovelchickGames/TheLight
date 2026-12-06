@@ -70,3 +70,5 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 052 | 2026-12-06 | [Dudeburg entrance sign](052-dudeburg-entrance-sign.md) | Added wooden arrows pointing into and out of town. |
 | 053 | 2026-12-06 | [Steady well overflow](053-steady-well-overflow.md) | Made the well fog pour continuously over the rim. |
 | 054 | 2026-12-06 | [Daytime wildlife and stronger well fog](054-daytime-wildlife.md) | Removed the entrance signpost, added squirrels, improved birdsong, and made the fog more visible. |
+| 055 | 2026-12-06 | [Town seasons](055-town-seasons.md) | Added Spring, Fall, and Winter artwork, plus Snow and Blizzard. |
+| 056 | 2026-12-06 | [Seasonal town details](056-seasonal-town-details.md) | Added the season chimney control, winter roof lights and snow, and Fall pumpkins. |

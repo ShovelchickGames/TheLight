@@ -18,7 +18,11 @@ internal enum WeatherKind
     /// <summary>Slanting rain.</summary>
     Rainy,
     /// <summary>Heavy rain with lightning and thunder.</summary>
-    Thunderstorm
+    Thunderstorm,
+    /// <summary>Slowly falling snowflakes.</summary>
+    Snow,
+    /// <summary>Dense snow carried by strong wind.</summary>
+    Blizzard
 }
 
 /// <summary>Draws animated weather over any scene's artwork rectangle.</summary>
@@ -91,7 +95,8 @@ internal sealed class WeatherOverlay : IDisposable
     /// <param name="sprites">The scene's sprite batch.</param>
     /// <param name="area">Scene bounds relative to the graphics viewport.</param>
     /// <param name="weather">The effect to draw.</param>
-    public void Draw(SpriteBatch sprites, Rectangle area, WeatherKind weather)
+    /// <param name="winter">Whether to omit windblown leaves.</param>
+    public void Draw(SpriteBatch sprites, Rectangle area, WeatherKind weather, bool winter = false)
     {
         if (weather == WeatherKind.None || area.Width <= 0 || area.Height <= 0)
             return;
@@ -108,7 +113,11 @@ internal sealed class WeatherOverlay : IDisposable
                 DrawSun(sprites, area);
                 break;
             case WeatherKind.Windy:
-                DrawWind(sprites, area);
+                DrawWind(sprites, area, winter);
+                break;
+            case WeatherKind.Snow:
+            case WeatherKind.Blizzard:
+                DrawSnow(sprites, area, weather == WeatherKind.Blizzard);
                 break;
             case WeatherKind.Rainy:
                 DrawRain(sprites, area, storm: false);
@@ -148,9 +157,10 @@ internal sealed class WeatherOverlay : IDisposable
     /// <summary>Draws gust streaks and tumbling leaves.</summary>
     /// <param name="sprites">The active batch.</param>
     /// <param name="area">The scene bounds.</param>
-    private void DrawWind(SpriteBatch sprites, Rectangle area)
+    /// <param name="winter">Whether to omit windblown leaves.</param>
+    private void DrawWind(SpriteBatch sprites, Rectangle area, bool winter)
     {
-        for (int i = 0; i < 106; i++)
+        for (int i = 0; i < (winter ? 14 : 106); i++)
         {
             var (x, y, variation) = _particles[i];
             float phase = (float)(_seconds * (2 + variation) + i);
@@ -190,6 +200,31 @@ internal sealed class WeatherOverlay : IDisposable
             sprites.Draw(_pixel, point, null, new Color(191, 215, 235) * (0.23f + variation * 0.32f),
                 1.90f, Vector2.Zero, new Vector2(area.Height * (0.014f + variation * 0.021f),
                     Math.Max(0.7f, area.Height * 0.0017f)), SpriteEffects.None, 0);
+        }
+    }
+
+    /// <summary>Draws flurries or wind-driven snow and a blizzard veil.</summary>
+    /// <param name="sprites">The active batch.</param>
+    /// <param name="area">The scene bounds.</param>
+    /// <param name="blizzard">Whether to use heavier, faster snowfall.</param>
+    private void DrawSnow(SpriteBatch sprites, Rectangle area, bool blizzard)
+    {
+        if (blizzard)
+            sprites.Draw(_pixel, area, new Color(188, 208, 225) * 0.19f);
+
+        double gust = Math.Sin(_seconds * 0.76) * (blizzard ? 0.14 : 0.065) +
+            Math.Sin(_seconds * 0.29) * (blizzard ? 0.12 : 0.045);
+        int count = blizzard ? _particles.Length : 145;
+        for (int i = 0; i < count; i++)
+        {
+            var (x, y, variation) = _particles[i];
+            double drift = _seconds * (blizzard ? 0.42 + variation * 0.52 : 0.018 + variation * 0.025);
+            double fall = _seconds * (blizzard ? 0.27 + variation * 0.31 : 0.066 + variation * 0.11);
+            float flutter = (float)Math.Sin(_seconds * (1.2 + variation) + i) * 0.016f;
+            Vector2 point = Position(area, Wrap(x + drift + gust * (0.6 + variation) + flutter), Wrap(y + fall));
+            float size = Math.Max(1, area.Height * (0.0014f + variation * 0.0036f));
+            sprites.Draw(_pixel, point, null, Color.White * (0.40f + variation * 0.47f), blizzard ? 0.25f + (float)gust : 0.78f,
+                new Vector2(0.5f), new Vector2(size * (blizzard ? 3.1f : 1), size), SpriteEffects.None, 0);
         }
     }
 

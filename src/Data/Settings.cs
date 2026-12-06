@@ -266,11 +266,14 @@ internal sealed record CollectionText(string Back, string PreviousSet, string Ne
 /// <param name="BellSound">The optional bell chime WAV path.</param>
 /// <param name="Hearth">An outdoor hearth controlled by its chimney.</param>
 /// <param name="WellMist">The well opening and the ground below it in artwork pixels.</param>
+/// <param name="Seasons">The alternate seasonal backdrops, in cycling order after Summer.</param>
+/// <param name="DebugSeasonChimney">The chimney hotspot for cycling seasons in Debug Mode.</param>
+/// <param name="WinterRoofLights">Roofline paths for the winter bulbs, in artwork pixels.</param>
 internal sealed record TownSettings(string Art, TownLighting[] Scenes, ButtonBox DebugChimney,
     ButtonBox? DebugWeatherChimney = null, ButtonBox[]? WindTrees = null, string? WindSound = null, string? RainSound = null,
     string? ThunderSound = null, TownSign[]? Signs = null, string? LitArt = null, ButtonBox[]? LightAreas = null,
     TownLantern[]? Lanterns = null, TownChimney[]? Chimneys = null, ButtonBox? Bell = null, string? BellSound = null,
-    TownHearth? Hearth = null, TownWellMist? WellMist = null)
+    TownHearth? Hearth = null, TownWellMist? WellMist = null, TownSeasonArt[]? Seasons = null, ButtonBox? DebugSeasonChimney = null, TownRoofPoint[][]? WinterRoofLights = null)
 {
     /// <summary>Checks that the town has a starting state and a usable chimney area.</summary>
     /// <param name="file">The settings file's path.</param>
@@ -296,6 +299,29 @@ internal sealed record TownSettings(string Art, TownLighting[] Scenes, ButtonBox
 
         return this;
     }
+}
+
+/// <summary>A point along a roofline that carries winter lights.</summary>
+/// <param name="X">The horizontal artwork coordinate.</param>
+/// <param name="Y">The vertical artwork coordinate.</param>
+internal sealed record TownRoofPoint(int X, int Y);
+
+/// <summary>An alternate season and its unlit artwork.</summary>
+/// <param name="Season">The season shown in town.</param>
+/// <param name="Art">The backdrop path in AppData.</param>
+internal sealed record TownSeasonArt(TownSeason Season, string Art);
+
+/// <summary>The town’s available seasons.</summary>
+internal enum TownSeason
+{
+    /// <summary>The original town backdrop.</summary>
+    Summer,
+    /// <summary>Bright spring flowers.</summary>
+    Spring,
+    /// <summary>Autumn foliage.</summary>
+    Fall,
+    /// <summary>Snow-covered roofs and trees.</summary>
+    Winter
 }
 
 /// <summary>A wooden sign suspended from a freestanding post.</summary>
@@ -363,7 +389,7 @@ internal sealed record TownWellMist(int X, int Y, int GroundY);
 /// <param name="Chimes">Whether the 30-second, three-strike chime is enabled. Hourly strikes are always enabled.</param>
 /// <param name="LanternStyle">The design of Maude’s door lantern at this time of day.</param>
 /// <param name="MistGlow">The well mist’s extra light, from zero to one.</param>
-/// <param name="Squirrels">Whether squirrels cross the town road.</param>
+/// <param name="Squirrels">Legacy setting accepted for older town files.</param>
 internal sealed record TownLighting(string Name, Color Tint, string? Ambience = null,
     TownLightMode Lights = TownLightMode.Off, bool BoostLights = false,
     TownSmokeMode Smoke = TownSmokeMode.None, bool Chimes = false,

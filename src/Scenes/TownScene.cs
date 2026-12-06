@@ -13,13 +13,16 @@ internal sealed class TownScene : IScene
 {
     private readonly GraphicsDevice _device;
     private readonly Texture2D _art;
+    private readonly GameData _data;
+    private Texture2D? _seasonArt;
+    private int _seasonIndex = -1;
+    private TownSeason _season = TownSeason.Summer;
     private readonly SpriteBatch _sprites;
     private readonly TownSettings _settings;
     private readonly UiFont? _debugFont;
     private readonly WeatherOverlay _weatherOverlay;
-    private readonly TownFoliage? _foliage;
+    private TownFoliage? _foliage;
     private readonly TownSigns? _signs;
-    private readonly TownWildlife? _wildlife;
     private readonly TownLights? _lights;
     private readonly TownAtmosphere _atmosphere;
     private readonly TownBell _bell = new(DateTimeOffset.Now);
@@ -38,6 +41,7 @@ internal sealed class TownScene : IScene
     public TownScene(GraphicsDevice device, GameData data)
     {
         _device = device;
+        _data = data;
         const string settingsFile = "Game/Town/Town.json";
         _settings = data.Load<TownSettings>(settingsFile).Validate(settingsFile);
         _art = data.LoadTexture(device, _settings.Art);
@@ -48,15 +52,13 @@ internal sealed class TownScene : IScene
         _sprites = new SpriteBatch(device);
         _weatherOverlay = new WeatherOverlay(device);
         _atmosphere = new TownAtmosphere(_art, _settings.Chimneys ?? [], _settings.Bell, _settings.WellMist);
-        _atmosphere.Enter(_settings.Scenes[_sceneIndex]);
+        _atmosphere.Enter(_settings.Scenes[_sceneIndex], _season);
         _chimes = [CreateAmbience(data, _settings.BellSound, 0.74f, looped: false),
             CreateAmbience(data, _settings.BellSound, 0.74f, looped: false)];
         if (_settings.WindTrees is { Length: > 0 } trees)
             _foliage = new TownFoliage(_art, trees);
         if (_settings.Signs is { Length: > 0 } signs)
             _signs = new TownSigns(device, data, signs);
-        if (_settings.Scenes.Any(scene => scene.Squirrels))
-            _wildlife = new TownWildlife(device);
         _wind = CreateAmbience(data, _settings.WindSound, 0.64f);
         _rain = CreateAmbience(data, _settings.RainSound, 0.72f);
         _thunder = CreateAmbience(data, _settings.ThunderSound, 0.82f, looped: false);
@@ -94,26 +96,31 @@ internal sealed class TownScene : IScene
             if (_settings.DebugChimney.Bounds.Contains(point))
             {
                 _sceneIndex = (_sceneIndex + 1) % _settings.Scenes.Length;
-                _atmosphere.Enter(_settings.Scenes[_sceneIndex]);
+                _atmosphere.Enter(_settings.Scenes[_sceneIndex], _season);
                 _bell.ResetPeriod();
                 if (_settings.Scenes[_sceneIndex].Lights == TownLightMode.Some)
                     _lights?.Reselect();
+            }
+            else if (_settings.DebugSeasonChimney?.Bounds.Contains(point) == true &&
+                _settings.Seasons is { Length: > 0 } seasons)
+            {
+                CycleSeason(seasons);
             }
             else if (_settings.DebugWeatherChimney?.Bounds.Contains(point) == true)
             {
                 _weather = _weather switch
                 {
                     WeatherKind.Sunny => WeatherKind.Windy,
-                    WeatherKind.Windy => WeatherKind.Rainy,
+                    WeatherKind.Windy => _season == TownSeason.Winter ? WeatherKind.Snow : WeatherKind.Rainy,
                     WeatherKind.Rainy => WeatherKind.Thunderstorm,
-                    WeatherKind.Thunderstorm => WeatherKind.None,
+                    WeatherKind.Snow => WeatherKind.Blizzard,
+                    WeatherKind.Thunderstorm or WeatherKind.Blizzard => WeatherKind.None,
                     _ => WeatherKind.Sunny
                 };
             }
         }
 
         _atmosphere.Update(elapsed);
-        _wildlife?.Update(elapsed, _settings.Scenes[_sceneIndex].Squirrels);
         foreach (SoundEffectInstance? chime in _chimes)
         {
             if (chime?.State == SoundState.Paused)
@@ -130,10 +137,10 @@ internal sealed class TownScene : IScene
 
         bool storm = _weather == WeatherKind.Thunderstorm;
         bool thunderDue = _weatherOverlay.Update(elapsed, _weather);
-        UpdateAmbience(_wind, _weather == WeatherKind.Windy || storm);
+        UpdateAmbience(_wind, _weather is WeatherKind.Windy or WeatherKind.Blizzard || storm);
         UpdateAmbience(_rain, _weather == WeatherKind.Rainy || storm);
         for (int i = 0; i < _timeAmbience.Length; i++)
-            UpdateAmbience(_timeAmbience[i], i == _sceneIndex);
+            UpdateAmbience(_timeAmbience[i], i == _sceneIndex && _season != TownSeason.Winter);
         if (_thunder is { } thunder)
         {
             if (!storm && thunder.State != SoundState.Stopped)
@@ -144,6 +151,34 @@ internal sealed class TownScene : IScene
                 thunder.Resume();
         }
         return this;
+    }
+
+    /// <summary>Moves to the next backdrop and translates precipitation to the new season.</summary>
+    /// <param name="seasons">Configured seasonal backdrops after Summer.</param>
+    private void CycleSeason(TownSeasonArt[] seasons)
+    {
+        int next = _seasonIndex + 1 == seasons.Length ? -1 : _seasonIndex + 1;
+        TownSeasonArt? season = next < 0 ? null : seasons[next];
+        Texture2D? art = season is null ? null : _data.LoadTexture(_device, season.Art);
+        if (art is not null && art.Bounds != _art.Bounds)
+            throw new InvalidDataException($"{season!.Art} must match the dimensions of {_settings.Art}.");
+
+        TownFoliage? foliage = _settings.WindTrees is { Length: > 0 } trees
+            ? new TownFoliage(art ?? _art, trees) : null;
+        _foliage?.Dispose();
+        _foliage = foliage;
+        _seasonIndex = next;
+        _season = season?.Season ?? TownSeason.Summer;
+        _seasonArt = art;
+        _atmosphere.Enter(_settings.Scenes[_sceneIndex], _season);
+        _weather = (_season == TownSeason.Winter, _weather) switch
+        {
+            (true, WeatherKind.Rainy) => WeatherKind.Snow,
+            (true, WeatherKind.Thunderstorm) => WeatherKind.Blizzard,
+            (false, WeatherKind.Snow) => WeatherKind.Rainy,
+            (false, WeatherKind.Blizzard) => WeatherKind.Thunderstorm,
+            _ => _weather
+        };
     }
 
     /// <summary>Plays or stops an ambience loop according to the current weather.</summary>
@@ -218,26 +253,27 @@ internal sealed class TownScene : IScene
         Rectangle area = ImageBounds(view);
         bool hearthBurning = _settings.Hearth is { } hearth && _atmosphere.IsSmoking(hearth.Chimney);
         if (_lights is { } lights)
-            lights.Draw(_sprites, area, lighting, hearthBurning);
+            lights.Draw(_sprites, area, lighting, hearthBurning, _seasonArt);
         else
-            _sprites.Draw(_art, area, lighting.Tint);
-        if (_weather is WeatherKind.Windy or WeatherKind.Thunderstorm)
+            _sprites.Draw(_seasonArt ?? _art, area, lighting.Tint);
+        if (_weather is WeatherKind.Windy or WeatherKind.Thunderstorm or WeatherKind.Blizzard)
             _foliage?.Draw(_sprites, area, _art.Bounds.Size, _weatherOverlay.Seconds, lighting.Tint);
-        _wildlife?.Draw(_sprites, area, _art.Bounds.Size, lighting.Tint);
+        if (_season == TownSeason.Winter && _settings.WinterRoofLights is { } roofLights)
+            _lights?.DrawRoofLights(_sprites, area, roofLights, _weatherOverlay.Seconds, lighting.Tint);
         _sprites.End();
 
-        _lights?.DrawGlow(_sprites, area, lighting, _weatherOverlay.Seconds, hearthBurning);
-        float wind = _weather switch { WeatherKind.Windy => 0.8f, WeatherKind.Thunderstorm => 1f, _ => 0f };
+        _lights?.DrawGlow(_sprites, area, lighting, _weatherOverlay.Seconds, hearthBurning, _seasonArt is not null);
+        float wind = _weather switch { WeatherKind.Windy => 0.8f, WeatherKind.Thunderstorm or WeatherKind.Blizzard => 1f, _ => 0f };
         _atmosphere.Draw(_sprites, area, _art.Bounds.Size, lighting, wind, _bell.StrikeAge);
-        double? windTime = _weather is WeatherKind.Windy or WeatherKind.Thunderstorm
+        double? windTime = _weather is WeatherKind.Windy or WeatherKind.Thunderstorm or WeatherKind.Blizzard
             ? _weatherOverlay.Seconds : null;
         _signs?.Draw(_sprites, area, _art.Bounds.Size, lighting.Tint, windTime);
 
-        _weatherOverlay.Draw(_sprites, area, _weather);
+        _weatherOverlay.Draw(_sprites, area, _weather, _season == TownSeason.Winter);
         if (_debugFont is { } font)
         {
             _sprites.Begin(samplerState: SamplerState.LinearClamp);
-            string label = $"Debug · {lighting.Name} · {_weather}";
+            string label = $"Debug · {_season} · {lighting.Name} · {_weather}";
             var position = new Vector2(12, 12);
             font.DrawLeft(_sprites, label, position + Vector2.One, 20, Color.Black);
             font.DrawLeft(_sprites, label, position, 20, Color.White);
@@ -256,7 +292,6 @@ internal sealed class TownScene : IScene
         _thunder?.Dispose();
         _rain?.Dispose();
         _wind?.Dispose();
-        _wildlife?.Dispose();
         _signs?.Dispose();
         _lights?.Dispose();
         _foliage?.Dispose();

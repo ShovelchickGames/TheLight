@@ -14,6 +14,9 @@ internal sealed class TownLights : IDisposable
     private readonly Texture2D _lit;
     private readonly Texture2D _glow;
     private readonly Texture2D _flame;
+    private readonly Texture2D _roofPixel;
+    private static readonly Color[] RoofBulbColors =
+        [new(255, 91, 79), new(110, 251, 139), new(255, 212, 104), new(114, 193, 255)];
     private readonly TownLantern[] _lanterns;
     private readonly (Rectangle Area, Texture2D Texture)[] _lights;
     private readonly int[] _order;
@@ -56,6 +59,8 @@ internal sealed class TownLights : IDisposable
             flame[i] = new Color(255, 167, 66) * (haze * haze);
         }
         _flame.SetData(flame);
+        _roofPixel = new Texture2D(lit.GraphicsDevice, 1, 1);
+        _roofPixel.SetData([Color.White]);
         _lights = new (Rectangle, Texture2D)[bounds.Length];
         for (int i = 0; i < bounds.Length; i++)
             _lights[i] = (bounds[i], CreateLightPatch(lit, pixels, bounds[i]));
@@ -143,14 +148,24 @@ internal sealed class TownLights : IDisposable
     /// <param name="lighting">The current time-of-day settings.</param>
     /// <param name="seconds">Elapsed animation time.</param>
     /// <param name="hearthBurning">Whether to include the hearth's glow.</param>
-    public void DrawGlow(SpriteBatch sprites, Rectangle destination, TownLighting lighting, double seconds, bool hearthBurning)
+    /// <param name="alternateSeason">Whether the backdrop has no baked-in light.</param>
+    public void DrawGlow(SpriteBatch sprites, Rectangle destination, TownLighting lighting, double seconds, bool hearthBurning,
+        bool alternateSeason = false)
     {
         if (lighting.Lights == TownLightMode.Off)
             return;
 
         sprites.Begin(blendState: BlendState.Additive, samplerState: SamplerState.LinearClamp);
         var scale = new Vector2(destination.Width / (float)_lit.Width, destination.Height / (float)_lit.Height);
-        if (lighting.BoostLights && lighting.Lights == TownLightMode.All)
+        if (alternateSeason)
+        {
+            for (int i = 0; i < _lights.Length; i++)
+            {
+                if (i == _hearthArea ? hearthBurning : IsOn(i, lighting.Lights))
+                    DrawGlowRegion(_lights[i].Area);
+            }
+        }
+        else if (lighting.BoostLights && lighting.Lights == TownLightMode.All)
         {
             if (!hearthBurning && _hearthArea is int hearth)
             {
@@ -187,6 +202,44 @@ internal sealed class TownLights : IDisposable
         }
     }
 
+    /// <summary>Draws colored winter bulbs attached to the rooflines.</summary>
+    /// <param name="sprites">The open town sprite batch.</param>
+    /// <param name="destination">The fitted backdrop bounds.</param>
+    /// <param name="paths">The roof edges in artwork pixels.</param>
+    /// <param name="seconds">The elapsed animation time.</param>
+    /// <param name="tint">The current scene tint for the cables.</param>
+    public void DrawRoofLights(SpriteBatch sprites, Rectangle destination, TownRoofPoint[][] paths, double seconds, Color tint)
+    {
+        var scale = new Vector2(destination.Width / (float)_lit.Width, destination.Height / (float)_lit.Height);
+        Vector2 origin = destination.Location.ToVector2();
+        int bulb = 0;
+        foreach (TownRoofPoint[] path in paths)
+        {
+            for (int edge = 1; edge < path.Length; edge++)
+            {
+                var start = new Vector2(path[edge - 1].X, path[edge - 1].Y);
+                var end = new Vector2(path[edge].X, path[edge].Y);
+                Vector2 delta = (end - start) * scale;
+                sprites.Draw(_roofPixel, origin + start * scale, null, Color.Lerp(Color.Black, tint, 0.17f),
+                    MathF.Atan2(delta.Y, delta.X), Vector2.Zero, new Vector2(delta.Length(), Math.Max(0.7f, scale.Y)),
+                    SpriteEffects.None, 0);
+
+                int count = Math.Max(1, (int)(Vector2.Distance(start, end) / 11));
+                for (int i = 0; i < count; i++, bulb++)
+                {
+                    Vector2 point = origin + (Vector2.Lerp(start, end, (i + 0.5f) / count) + new Vector2(0, 2)) * scale;
+                    double phase = seconds * (3.7 + bulb % 7 * 0.41) + bulb * 2.39;
+                    float flicker = 0.56f + (float)Math.Sin(phase) * 0.24f + (float)Math.Sin(phase * 2.13) * 0.18f;
+                    Color color = RoofBulbColors[bulb % RoofBulbColors.Length];
+                    sprites.Draw(_roofPixel, point, null, color * (flicker * 0.22f), 0, new Vector2(0.5f),
+                        scale * new Vector2(6, 7), SpriteEffects.None, 0);
+                    sprites.Draw(_roofPixel, point, null, Color.Lerp(color, Color.White, 0.35f) * flicker,
+                        0, new Vector2(0.5f), scale * new Vector2(2.8f, 4), SpriteEffects.None, 0);
+                }
+            }
+        }
+    }
+
     /// <summary>Picks a new set of lights when Dawn or Twilight begins.</summary>
     public void Reselect()
     {
@@ -201,13 +254,15 @@ internal sealed class TownLights : IDisposable
     /// <param name="destination">The displayed bounds of the full town.</param>
     /// <param name="lighting">The current time-of-day settings.</param>
     /// <param name="hearthBurning">Whether the hearth's chimney is smoking.</param>
-    public void Draw(SpriteBatch sprites, Rectangle destination, TownLighting lighting, bool hearthBurning)
+    /// <param name="seasonArt">An alternate backdrop without baked-in lighting.</param>
+    public void Draw(SpriteBatch sprites, Rectangle destination, TownLighting lighting, bool hearthBurning,
+        Texture2D? seasonArt = null)
     {
         bool all = lighting.Lights == TownLightMode.All;
-        sprites.Draw(all ? _lit : _unlit, destination, lighting.Tint);
+        sprites.Draw(seasonArt ?? (all ? _lit : _unlit), destination, lighting.Tint);
         var scale = new Vector2(destination.Width / (float)_lit.Width, destination.Height / (float)_lit.Height);
         Vector2 origin = destination.Location.ToVector2();
-        if (lighting.Lights == TownLightMode.Some)
+        if (seasonArt is null && lighting.Lights == TownLightMode.Some)
         {
             for (int i = 0; i < _lights.Length; i++)
             {
@@ -231,7 +286,7 @@ internal sealed class TownLights : IDisposable
             }
         }
 
-        if (_hearthArea is int hearth && hearthBurning != all)
+        if (seasonArt is null && _hearthArea is int hearth && hearthBurning != all)
         {
             var (area, lit) = _lights[hearth];
             Patch(area, hearthBurning ? lit : _unlitHearth!);
@@ -254,6 +309,7 @@ internal sealed class TownLights : IDisposable
     {
         _lanternArt?.Dispose();
         _unlitHearth?.Dispose();
+        _roofPixel.Dispose();
         _flame.Dispose();
         _glow.Dispose();
         foreach (var (_, texture) in _lights)

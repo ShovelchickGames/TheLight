@@ -12,3 +12,5 @@ Removed the entrance signpost. Daytime squirrels occasionally cross the cobblest
 Replaced both birdsong loops with varied stereo calls. Dawn has half as many call groups as Daytime. The well fog has higher opacity at every town time while retaining the steady flow.
 
 Published the macOS arm64 build and verified its town settings and audio files. Live rendering and playback were not checked.
+
+The squirrel crossings were subsequently removed.
