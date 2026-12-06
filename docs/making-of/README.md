@@ -69,3 +69,4 @@ A running, human-readable story of how the game gets built: what we decided, wha
 | 051 | 2026-12-06 | [White and red well fog](051-white-and-red-well-fog.md) | Added low, translucent fog around every side of the well. |
 | 052 | 2026-12-06 | [Dudeburg entrance sign](052-dudeburg-entrance-sign.md) | Added wooden arrows pointing into and out of town. |
 | 053 | 2026-12-06 | [Steady well overflow](053-steady-well-overflow.md) | Made the well fog pour continuously over the rim. |
+| 054 | 2026-12-06 | [Daytime wildlife and stronger well fog](054-daytime-wildlife.md) | Removed the entrance signpost, added squirrels, improved birdsong, and made the fog more visible. |
