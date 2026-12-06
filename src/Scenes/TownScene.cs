@@ -19,7 +19,9 @@ internal sealed class TownScene : IScene
     private TownSeason _season = TownSeason.Summer;
     private readonly SpriteBatch _sprites;
     private readonly TownSettings _settings;
-    private readonly UiFont? _debugFont;
+    private readonly UiFont _font;
+    private readonly RoundedShapes _tooltipShapes;
+    private Point _pointer;
     private readonly Texture2D? _debugChimneyGlow;
     private readonly WeatherOverlay _weatherOverlay;
     private TownFoliage? _foliage;
@@ -49,11 +51,10 @@ internal sealed class TownScene : IScene
         if (_settings.LitArt is { } litArt && _settings.LightAreas is { Length: > 1 } lightAreas)
             _lights = new TownLights(_art, data.LoadTexture(device, litArt), lightAreas,
                 _settings.Lanterns ?? [], _settings.Hearth?.LightArea, _settings.WinterSnowPatches ?? []);
+        _font = new UiFont(device, data, "Game/Fonts/UiFont.json");
+        _tooltipShapes = new RoundedShapes(device);
         if (data.DebugMode)
-        {
-            _debugFont = new UiFont(device, data, "Game/Fonts/UiFont.json");
             _debugChimneyGlow = CreateChimneyGlow(device);
-        }
         _sprites = new SpriteBatch(device);
         _weatherOverlay = new WeatherOverlay(device);
         _atmosphere = new TownAtmosphere(_art, _settings.Chimneys ?? [], _settings.Bell, _settings.WellMist);
@@ -96,7 +97,8 @@ internal sealed class TownScene : IScene
     /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)
     {
-        if (_debugFont is not null && input.Clicked && ArtworkPoint(input.Pointer) is { } point)
+        _pointer = input.Pointer;
+        if (_debugChimneyGlow is not null && input.Clicked && ArtworkPoint(_pointer) is { } point)
         {
             if (_settings.DebugChimney.Bounds.Contains(point))
             {
@@ -265,7 +267,7 @@ internal sealed class TownScene : IScene
             _foliage?.Draw(_sprites, area, _art.Bounds.Size, _weatherOverlay.Seconds, lighting.Tint);
         _sprites.End();
 
-        _signs?.Draw(_sprites, area, _art.Bounds.Size, lighting.Tint);
+        _signs?.Draw(_sprites, area, _art.Bounds.Size);
         if (_season == TownSeason.Winter)
         {
             _sprites.Begin(samplerState: SamplerState.LinearClamp);
@@ -280,16 +282,50 @@ internal sealed class TownScene : IScene
         float wind = _weather switch { WeatherKind.Windy => 0.8f, WeatherKind.Thunderstorm or WeatherKind.Blizzard => 1f, _ => 0f };
         _atmosphere.Draw(_sprites, area, _art.Bounds.Size, lighting, wind, _bell.StrikeAge);
         _weatherOverlay.Draw(_sprites, area, _weather, _season == TownSeason.Winter);
-        if (_debugFont is { } font)
+        _sprites.Begin(samplerState: SamplerState.LinearClamp);
+        if (_debugChimneyGlow is not null)
         {
-            _sprites.Begin(samplerState: SamplerState.LinearClamp);
             DrawDebugChimneys(area);
             string label = $"Debug · {_season} · {lighting.Name} · {_weather}";
             var position = new Vector2(12, 12);
-            font.DrawLeft(_sprites, label, position + Vector2.One, 20, Color.Black);
-            font.DrawLeft(_sprites, label, position, 20, Color.White);
-            _sprites.End();
+            _font.DrawLeft(_sprites, label, position + Vector2.One, 20, Color.Black);
+            _font.DrawLeft(_sprites, label, position, 20, Color.White);
         }
+
+        DrawBuildingTooltip(view);
+        _sprites.End();
+    }
+
+    /// <summary>Shows the name of the building under the cursor.</summary>
+    /// <param name="view">The viewport used to keep the tooltip on screen.</param>
+    private void DrawBuildingTooltip(Viewport view)
+    {
+        if (_settings.Signs is not { } buildings || ArtworkPoint(_pointer) is not { } point)
+            return;
+
+        TownSign? building = Array.Find(buildings, building => building.HoverArea?.Bounds.Contains(point) == true);
+        if (building is null)
+            return;
+
+        string name = string.IsNullOrWhiteSpace(building.Building)
+            ? building.Name : $"{building.Name} {building.Building}";
+        const int padding = 8;
+        const int gap = 16;
+        float size = 18;
+        float textWidth = _font.Width(name, size);
+        if (textWidth > view.Width - 2 * padding)
+            size *= Math.Max(1, view.Width - 2 * padding) / textWidth;
+
+        int width = (int)MathF.Ceiling(_font.Width(name, size)) + 2 * padding;
+        int height = (int)MathF.Ceiling(_font.LineHeightFraction * size) + 2 * padding;
+        Point cursor = _pointer - view.Bounds.Location;
+        int x = Math.Clamp(cursor.X + gap, 0, Math.Max(0, view.Width - width));
+        int y = cursor.Y + gap + height <= view.Height
+            ? cursor.Y + gap : Math.Max(0, cursor.Y - gap - height);
+        var box = new Rectangle(x, y, width, height);
+        _tooltipShapes.Fill(_sprites, box, 5, Color.Black * 0.92f);
+        _tooltipShapes.Outline(_sprites, box, 5, 1, Color.White * 0.45f);
+        _font.DrawLeft(_sprites, name, new Vector2(x + padding, y + padding), size, Color.White);
     }
 
     /// <summary>Draws a white pulse over the full extent of each enabled chimney hotspot.</summary>
@@ -360,7 +396,8 @@ internal sealed class TownScene : IScene
         _foliage?.Dispose();
         _weatherOverlay.Dispose();
         _debugChimneyGlow?.Dispose();
-        _debugFont?.Dispose();
+        _tooltipShapes.Dispose();
+        _font.Dispose();
         _sprites.Dispose();
     }
 }

@@ -7,7 +7,7 @@ using TheLight.Data;
 
 namespace TheLight.Scenes;
 
-/// <summary>Draws weathered white emblems painted on the cobblestones.</summary>
+/// <summary>Draws weathered white emblems painted on building doors.</summary>
 internal sealed class TownSigns : IDisposable
 {
     private readonly TownSign[] _signs;
@@ -29,7 +29,7 @@ internal sealed class TownSigns : IDisposable
             for (int x = 0; x < width; x++)
             {
                 float grain = random.NextSingle();
-                float opacity = Math.Min(1, edge * 1.8f) * (0.38f + grain * 0.56f);
+                float opacity = Math.Min(1, edge * 1.8f) * (0.88f + grain * 0.12f);
                 pixels[y * width + x] = Color.White * opacity;
             }
         }
@@ -38,36 +38,53 @@ internal sealed class TownSigns : IDisposable
         _paint.SetData(pixels);
     }
 
-    /// <summary>Draws the emblems flat against the artwork before snow and weather.</summary>
+    /// <summary>Draws the emblems against the door panels before weather.</summary>
     /// <param name="sprites">The town sprite batch, closed on entry.</param>
     /// <param name="area">The fitted artwork rectangle.</param>
     /// <param name="artSize">The source artwork size.</param>
-    /// <param name="lighting">The current time-of-day tint.</param>
-    public void Draw(SpriteBatch sprites, Rectangle area, Point artSize, Color lighting)
+    public void Draw(SpriteBatch sprites, Rectangle area, Point artSize)
     {
         Vector2 scale = new(area.Width / (float)artSize.X, area.Height / (float)artSize.Y);
-        Color paint = new Color(242, 240, 223);
-        paint = new Color(paint.R * lighting.R / 255, paint.G * lighting.G / 255, paint.B * lighting.B / 255);
         foreach (TownSign sign in _signs)
         {
+            if (sign.Emblem == TownSignEmblem.None)
+                continue;
+
             var perspective = Matrix.Identity;
             perspective.M12 = sign.Slope;
             perspective.M21 = sign.Lean;
-            perspective.M22 = 0.58f;
-            Matrix transform = Matrix.CreateTranslation(-30, -29, 0) * perspective *
+            perspective.M22 = 0.93f;
+            Rectangle outline = EmblemBounds(sign.Emblem);
+            Vector2 center = outline.Location.ToVector2() + outline.Size.ToVector2() * 0.5f;
+            float fit = 50f / Math.Max(outline.Width, outline.Height);
+            Matrix transform = Matrix.CreateTranslation(-center.X, -center.Y, 0) *
+                Matrix.CreateScale(fit, fit, 1) * perspective *
                 Matrix.CreateScale(scale.X * sign.Scale, scale.Y * sign.Scale, 1) *
                 Matrix.CreateTranslation(area.X + sign.X * scale.X, area.Y + sign.Y * scale.Y, 0);
             sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: transform);
-            DrawEmblem(sprites, sign.Emblem, paint);
+            DrawEmblem(sprites, sign.Emblem);
             sprites.End();
         }
     }
 
+    /// <summary>Returns the outline bounds used to align and size the emblem without stretching it.</summary>
+    /// <param name="emblem">The outline to measure.</param>
+    /// <returns>The bounds in the emblem's drawing coordinates.</returns>
+    private static Rectangle EmblemBounds(TownSignEmblem emblem) => emblem switch
+    {
+        TownSignEmblem.Stein => new(9, 4, 46, 49),
+        TownSignEmblem.Bed => new(6, 12, 49, 37),
+        TownSignEmblem.CelticCross => new(13, 4, 36, 50),
+        TownSignEmblem.CrossedSwords => new(5, 3, 51, 52),
+        TownSignEmblem.Shield => new(9, 6, 42, 48),
+        TownSignEmblem.Potion => new(10, 6, 40, 48),
+        _ => new(0, 0, 50, 50)
+    };
+
     /// <summary>Paints an outline emblem in its local coordinates.</summary>
     /// <param name="sprites">The active, transformed sprite batch.</param>
     /// <param name="emblem">The requested symbol.</param>
-    /// <param name="color">The paint color under the current lighting.</param>
-    private void DrawEmblem(SpriteBatch sprites, TownSignEmblem emblem, Color color)
+    private void DrawEmblem(SpriteBatch sprites, TownSignEmblem emblem)
     {
         switch (emblem)
         {
@@ -127,7 +144,7 @@ internal sealed class TownSigns : IDisposable
                 var start = new Vector2(mirror ? 61 - a.X : a.X, a.Y);
                 var end = new Vector2(mirror ? 61 - b.X : b.X, b.Y);
                 Vector2 delta = end - start;
-                sprites.Draw(_paint, start, null, color, MathF.Atan2(delta.Y, delta.X),
+                sprites.Draw(_paint, start, null, Color.White, MathF.Atan2(delta.Y, delta.X),
                     new Vector2(0, _paint.Height / 2f), new Vector2((delta.Length() + 0.8f) / _paint.Width, 4.6f / _paint.Height),
                     SpriteEffects.None, 0);
             }

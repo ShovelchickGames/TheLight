@@ -330,22 +330,23 @@ internal enum TownSeason
     Winter
 }
 
-/// <summary>An outline emblem painted on the ground near a building entrance.</summary>
+/// <summary>A building with a hover area and an optional door emblem.</summary>
 /// <param name="X">The horizontal artwork coordinate of the emblem center.</param>
 /// <param name="Y">The vertical artwork coordinate of the emblem center.</param>
 /// <param name="Name">The establishment name.</param>
 /// <param name="Building">The establishment type.</param>
 /// <param name="Slope">The projected rise or fall per pixel across the emblem.</param>
 /// <param name="Scale">The emblem size relative to the standard outline.</param>
-/// <param name="Lean">Horizontal shift per pixel down the projected ground plane.</param>
+/// <param name="Lean">Horizontal shift per pixel down the projected door panel.</param>
 /// <param name="Emblem">The outline to paint.</param>
+/// <param name="HoverArea">The building bounds in artwork pixels.</param>
 internal sealed record TownSign(int X, int Y, string Name, string Building, float Slope = 0.15f,
-    float Scale = 1, float Lean = 0, TownSignEmblem Emblem = TownSignEmblem.None);
+    float Scale = 1, float Lean = 0, TownSignEmblem Emblem = TownSignEmblem.None, ButtonBox? HoverArea = null);
 
-/// <summary>White outline emblems painted at town entrances.</summary>
+/// <summary>White outline emblems painted on town doors.</summary>
 internal enum TownSignEmblem
 {
-    /// <summary>Leaves the ground unmarked.</summary>
+    /// <summary>Leaves the door unmarked.</summary>
     None,
     /// <summary>A lidded beer stein.</summary>
     Stein,
