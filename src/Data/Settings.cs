@@ -363,10 +363,11 @@ internal sealed record TownWellMist(int X, int Y, int GroundY);
 /// <param name="Chimes">Whether the 30-second, three-strike chime is enabled. Hourly strikes are always enabled.</param>
 /// <param name="LanternStyle">The design of Maude’s door lantern at this time of day.</param>
 /// <param name="MistGlow">The well mist’s extra light, from zero to one.</param>
+/// <param name="Squirrels">Whether squirrels cross the town road.</param>
 internal sealed record TownLighting(string Name, Color Tint, string? Ambience = null,
     TownLightMode Lights = TownLightMode.Off, bool BoostLights = false,
     TownSmokeMode Smoke = TownSmokeMode.None, bool Chimes = false,
-    TownLanternStyle LanternStyle = TownLanternStyle.IronBox, float MistGlow = 0);
+    TownLanternStyle LanternStyle = TownLanternStyle.IronBox, float MistGlow = 0, bool Squirrels = false);
 
 /// <summary>The available shapes and finishes for Maude’s lantern.</summary>
 internal enum TownLanternStyle

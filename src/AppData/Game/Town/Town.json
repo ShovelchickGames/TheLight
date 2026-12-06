@@ -3,7 +3,7 @@
   "litArt": "Game/Town/Town.png",
   "scenes": [
     { "name": "Dawn", "lanternStyle": "Copper", "tint": "#FFD3B0", "lights": "Some", "smoke": "Half", "chimes": true, "ambience": "Game/Town/DawnBirds.wav" },
-    { "name": "Daytime", "lanternStyle": "IronBox", "tint": "#FFFFFF", "ambience": "Game/Town/Birds.wav" },
+    { "name": "Daytime", "squirrels": true, "lanternStyle": "IronBox", "tint": "#FFFFFF", "ambience": "Game/Town/Birds.wav" },
     { "name": "Twilight", "mistGlow": 0.24, "lanternStyle": "BronzeGlobe", "tint": "#C59EDC", "lights": "Some", "smoke": "Few", "chimes": true },
     { "name": "Dusk", "mistGlow": 0.47, "lanternStyle": "Brass", "tint": "#AF725E", "lights": "All", "smoke": "Half" },
     { "name": "Night", "mistGlow": 1, "lanternStyle": "Gothic", "tint": "#4F689E", "lights": "All", "boostLights": true, "smoke": "All", "ambience": "Game/Town/Crickets.wav" }

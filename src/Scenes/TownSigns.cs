@@ -171,6 +171,7 @@ internal sealed class TownSigns : IDisposable
                 sprites.Draw(_pixel, new Vector2(x, y), null, color, 0, Vector2.Zero,
                     new Vector2(width, height), SpriteEffects.None, 0);
         }
+
     }
 
     /// <summary>Draws a white outline emblem in the wooden panel's local coordinates.</summary>

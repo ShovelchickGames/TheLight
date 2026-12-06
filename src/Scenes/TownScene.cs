@@ -19,6 +19,7 @@ internal sealed class TownScene : IScene
     private readonly WeatherOverlay _weatherOverlay;
     private readonly TownFoliage? _foliage;
     private readonly TownSigns? _signs;
+    private readonly TownWildlife? _wildlife;
     private readonly TownLights? _lights;
     private readonly TownAtmosphere _atmosphere;
     private readonly TownBell _bell = new(DateTimeOffset.Now);
@@ -54,6 +55,8 @@ internal sealed class TownScene : IScene
             _foliage = new TownFoliage(_art, trees);
         if (_settings.Signs is { Length: > 0 } signs)
             _signs = new TownSigns(device, data, signs);
+        if (_settings.Scenes.Any(scene => scene.Squirrels))
+            _wildlife = new TownWildlife(device);
         _wind = CreateAmbience(data, _settings.WindSound, 0.64f);
         _rain = CreateAmbience(data, _settings.RainSound, 0.72f);
         _thunder = CreateAmbience(data, _settings.ThunderSound, 0.82f, looped: false);
@@ -110,6 +113,7 @@ internal sealed class TownScene : IScene
         }
 
         _atmosphere.Update(elapsed);
+        _wildlife?.Update(elapsed, _settings.Scenes[_sceneIndex].Squirrels);
         foreach (SoundEffectInstance? chime in _chimes)
         {
             if (chime?.State == SoundState.Paused)
@@ -219,6 +223,7 @@ internal sealed class TownScene : IScene
             _sprites.Draw(_art, area, lighting.Tint);
         if (_weather is WeatherKind.Windy or WeatherKind.Thunderstorm)
             _foliage?.Draw(_sprites, area, _art.Bounds.Size, _weatherOverlay.Seconds, lighting.Tint);
+        _wildlife?.Draw(_sprites, area, _art.Bounds.Size, lighting.Tint);
         _sprites.End();
 
         _lights?.DrawGlow(_sprites, area, lighting, _weatherOverlay.Seconds, hearthBurning);
@@ -251,6 +256,7 @@ internal sealed class TownScene : IScene
         _thunder?.Dispose();
         _rain?.Dispose();
         _wind?.Dispose();
+        _wildlife?.Dispose();
         _signs?.Dispose();
         _lights?.Dispose();
         _foliage?.Dispose();
